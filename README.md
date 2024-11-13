@@ -1,0 +1,106 @@
+# CxxUtils
+
+CxxUtils is a lightweight C++ utility library designed to streamline common tasks in C++ projects. It provides utilities for handling function traits, unicode conversion, reversed iteration, compression, custom exception handling, enhanced memory management, random number generation, and multithreading. Each utility is modular, allowing you to use only the components you need.
+
+## Table of Contents
+
+- [Features](#features)
+- [Getting Started](#getting-started)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Modules](#modules)
+  - [Function Traits](#function-traits)
+  - [Unicode Conversion](#unicode-conversion)
+- [License](#license)
+
+## Features
+
+- **Function Traits**: Simplify function type inspection with templates.
+- **Unicode Conversion**: Convert between UTF-8 and Unicode (wstring).
+
+## Getting Started
+
+Follow these instructions to set up the project locally and get it running.
+
+### Prerequisites
+
+Ensure you have the following tools installed:
+
+- **CMake:** A cross-platform build system.
+
+### Installation
+
+1. Create a build directory and navigate into it:
+    ```sh
+    mkdir build
+    cd build
+    ```
+
+2. Run CMake to configure the project:
+    ```sh
+    cmake ..
+    ```
+
+3. Build the project:
+    ```sh
+    make
+    ```
+
+### Usage
+
+Include the CxxUtils directory in your project and link against any dependencies if needed (e.g., zlib for compressor.h).
+
+Then simply include the necessary headers in your project. For example:
+```cpp
+#include "CxxUtils/function_traits.h"
+#include "CxxUtils/logger.h"
+
+// Example usage of function traits
+void myFunction(int, double) {}
+
+int main() {
+    static_assert(CxxUtils::function_traits<decltype(myFunction)>::arity == 2, "Function should have 2 arguments.");
+    CxxUtils::Debug("Function has expected number of arguments.");
+    return 0;
+}
+```
+
+## Modules
+
+### Function Traits
+Located in `function_traits.h`, this module provides templates for extracting function arity, result type, and argument types.
+
+**Example:**
+```cpp
+#include "CxxUtils/function_traits.h"
+
+void myFunction(int, double) {}
+
+constexpr auto argCount = CxxUtils::function_traits<decltype(myFunction)>::arity;
+```
+
+### Unicode Conversion
+The `unicode.h` module provides functions to convert between UTF-8 `std::string` and `std::wstring`.
+
+**Example:**
+```cpp
+#include "CxxUtils/unicode.h"
+
+std::wstring wideStr = CxxUtils::s2ws("Hello");
+std::string utf8Str = CxxUtils::ws2s(wideStr);
+```
+
+## Contributing
+
+Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## License
+
+Distributed under the MIT License. See `LICENSE` for more information.

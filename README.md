@@ -13,6 +13,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Function Traits](#function-traits)
   - [Unicode Conversion](#unicode-conversion)
   - [Reversed Iteration](#reversed-iteration)
+  - [Compression](#compression)
 - [License](#license)
 
 ## Features
@@ -20,6 +21,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Function Traits**: Simplify function type inspection with templates.
 - **Unicode Conversion**: Convert between UTF-8 and Unicode (wstring).
 - **Reversed Iteration**: Easily iterate over containers in reverse.
+- **Compression**: Compress and decompress data using zlib.
 
 ## Getting Started
 
@@ -119,6 +121,19 @@ lock.wrlock(); // unique lock
 lock.unlock();
 lock.rdlock(); // shared lock
 lock.unlock();
+```
+
+### Compression
+`compressor.h` includes functions for compressing and decompressing data using zlib.
+
+**Example:**
+```cpp
+#include "CxxUtils/compressor.h"
+#include <vector>
+
+std::vector<uint8_t> data = { /* your data */ };
+auto compressed = CxxUtils::zlib::compress(data/*, Z_BEST_COMPRESSION*/);
+auto decompressed = CxxUtils::zlib::decompress(compressed/*, sizeof(data)*/);
 ```
 
 ## Contributing

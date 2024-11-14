@@ -11,6 +11,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Set compiler flags for optimization and warnings
 add_compile_options(-O2 -Wall -Wextra -Wno-unused-parameter)
 
+# Find required external libraries
+find_package(ZLIB REQUIRED)
+
 # Add the internal libraries
 add_subdirectory(CxxUtils)
 
@@ -19,8 +22,9 @@ function(add_test_executable test_file)
     get_filename_component(test_name ${test_file} NAME_WE)
     add_executable(${test_name} ${test_file})
     target_link_libraries(${test_name} PRIVATE
-        CxxUtils # Test lib
-        pthread  # Used for TestRWLock
+        CxxUtils            # Test lib
+        pthread             # Used for TestRWLock
+        ${ZLIB_LIBRARIES}   # Used for TestZLib
     )
 endfunction()
 

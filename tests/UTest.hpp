@@ -20,7 +20,7 @@
     if ((uint32_t)(actual) != (uint32_t)(expected)) UTEST_FAIL("FAILED! %u != %u", actual, expected)
 
 #define UTEST_ASSERT_EQUAL_VECTOR(expected, actual) \
-    if ((actual) != (expected)) UTEST_FAIL("%s(%u) != %s(%u)", #actual, actual.size(), #expected, expected.size())
+    if ((actual) != (expected)) UTEST_FAIL("%s(%zu) != %s(%zu)", #actual, actual.size(), #expected, expected.size())
 
 #define UTEST_DBG(msg, ...) //UTEST_PRINT(msg, ##__VA_ARGS__)
 

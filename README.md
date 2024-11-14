@@ -12,12 +12,14 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - [Modules](#modules)
   - [Function Traits](#function-traits)
   - [Unicode Conversion](#unicode-conversion)
+  - [Reversed Iteration](#reversed-iteration)
 - [License](#license)
 
 ## Features
 
 - **Function Traits**: Simplify function type inspection with templates.
 - **Unicode Conversion**: Convert between UTF-8 and Unicode (wstring).
+- **Reversed Iteration**: Easily iterate over containers in reverse.
 
 ## Getting Started
 
@@ -89,6 +91,20 @@ The `unicode.h` module provides functions to convert between UTF-8 `std::string`
 
 std::wstring wideStr = CxxUtils::s2ws("Hello");
 std::string utf8Str = CxxUtils::ws2s(wideStr);
+```
+
+### Reversed Iteration
+`reversed.h` contains a C++11 wrapper to iterate over containers in reverse.
+
+**Example:**
+```cpp
+#include "CxxUtils/reversed.h"
+#include <vector>
+
+std::vector<int> vec = {1, 2, 3, 4};
+for (int x : CxxUtils::reverse(vec)) {
+    // Process x in reverse order
+}
 ```
 
 ## Contributing

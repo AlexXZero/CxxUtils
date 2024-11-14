@@ -107,6 +107,20 @@ for (int x : CxxUtils::reverse(vec)) {
 }
 ```
 
+### RWLock primitive for C++11
+`rwlock.h` contains a C++11 implementation of mutex using pthread library
+
+**Example:**
+```cpp
+#include "CxxUtils/rwlock.h"
+
+CxxUtils::rwlock lock;
+lock.wrlock(); // unique lock
+lock.unlock();
+lock.rdlock(); // shared lock
+lock.unlock();
+```
+
 ## Contributing
 
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.

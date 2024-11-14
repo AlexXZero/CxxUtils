@@ -18,7 +18,10 @@ add_subdirectory(CxxUtils)
 function(add_test_executable test_file)
     get_filename_component(test_name ${test_file} NAME_WE)
     add_executable(${test_name} ${test_file})
-    target_link_libraries(${test_name} PRIVATE CxxUtils)
+    target_link_libraries(${test_name} PRIVATE
+        CxxUtils # Test lib
+        pthread  # Used for TestRWLock
+    )
 endfunction()
 
 # Automatically find all test source files matching Test*.cpp pattern

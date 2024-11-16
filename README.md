@@ -15,6 +15,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Reversed Iteration](#reversed-iteration)
   - [Compression](#compression)
   - [Logger](#logger)
+  - [Enhanced Memory Management](#enhanced-memory-management)
 - [License](#license)
 
 ## Features
@@ -24,6 +25,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Reversed Iteration**: Easily iterate over containers in reverse.
 - **Compression**: Compress and decompress data using zlib.
 - **Logger**: Lightweight debugging macros.
+- **Memory Management**: Improved smart pointers, including enhanced `WeakPtr`.
 
 ## Getting Started
 
@@ -154,6 +156,20 @@ CxxUtils::LogTrace() << "Test trace message";
 
 CxxUtils::LogWarning("Formatted %s message", "warning") << " again" << 234u << "," << 1.2;
 CxxUtils::LogWarning("Formatted %s message", "warning").append(" appended %u, %0.1f", 234u, 1.2f);
+```
+
+### Enhanced Memory Management
+`memory.h` contains an enhanced lightweight wrappers around reference and pointer types.
+
+**Example:**
+```cpp
+#include "CxxUtils/memory.h"
+
+CxxUtils::UniquePtr<std::vector<int>> uniquePtr = std::make_unique<std::vector<int>>();
+CxxUtils::SharedPtr<std::vector<int>> sharedPtr = std::make_shared<std::vector<int>>();
+CxxUtils::WeakPtr<std::vector<int>> weakPtr = sharedPtr;
+CxxUtils::Instance<std::vector<int>> instance;
+CxxUtils::Reference<std::vector<int>> instanceRef = instance;
 ```
 
 ## Contributing

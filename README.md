@@ -14,6 +14,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Unicode Conversion](#unicode-conversion)
   - [Reversed Iteration](#reversed-iteration)
   - [Compression](#compression)
+  - [Logger](#logger)
 - [License](#license)
 
 ## Features
@@ -22,6 +23,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Unicode Conversion**: Convert between UTF-8 and Unicode (wstring).
 - **Reversed Iteration**: Easily iterate over containers in reverse.
 - **Compression**: Compress and decompress data using zlib.
+- **Logger**: Lightweight debugging macros.
 
 ## Getting Started
 
@@ -134,6 +136,24 @@ lock.unlock();
 std::vector<uint8_t> data = { /* your data */ };
 auto compressed = CxxUtils::zlib::compress(data/*, Z_BEST_COMPRESSION*/);
 auto decompressed = CxxUtils::zlib::decompress(compressed/*, sizeof(data)*/);
+```
+
+### Logger
+`logger.h` includes debugging macros for logging messages.
+
+**Example:**
+```cpp
+#include "CxxUtils/logger.h"
+
+CxxUtils::LogPanic() << "Test panic message";
+CxxUtils::LogError() << "Test error message";
+CxxUtils::LogWarning() << "Test warning message";
+CxxUtils::LogInfo() << "Test info message";
+CxxUtils::LogDebug() << "Test debug message";
+CxxUtils::LogTrace() << "Test trace message";
+
+CxxUtils::LogWarning("Formatted %s message", "warning") << " again" << 234u << "," << 1.2;
+CxxUtils::LogWarning("Formatted %s message", "warning").append(" appended %u, %0.1f", 234u, 1.2f);
 ```
 
 ## Contributing

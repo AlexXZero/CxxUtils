@@ -16,6 +16,9 @@
 #define UTEST_ASSERT_EQUAL(expected, actual) \
     if ((actual) != (expected)) UTEST_FAIL("%s != %s", #actual, #expected)
 
+#define UTEST_ASSERT_NOT_EQUAL(expected, actual) \
+    if ((actual) == (expected)) UTEST_FAIL("%s == %s", #actual, #expected)
+
 #define UTEST_ASSERT_EQUAL_UINT32(expected, actual) \
     if ((uint32_t)(actual) != (uint32_t)(expected)) UTEST_FAIL("FAILED! %u != %u", actual, expected)
 

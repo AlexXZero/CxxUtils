@@ -16,6 +16,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Compression](#compression)
   - [Logger](#logger)
   - [Enhanced Memory Management](#enhanced-memory-management)
+  - [Enum flags](#enum-flags)
 - [License](#license)
 
 ## Features
@@ -26,6 +27,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Compression**: Compress and decompress data using zlib.
 - **Logger**: Lightweight debugging macros.
 - **Memory Management**: Improved smart pointers, including enhanced `WeakPtr`.
+- **Enum flags**: Create flags using enums with supporting And, Or and other operators.
 
 ## Getting Started
 
@@ -170,6 +172,24 @@ CxxUtils::SharedPtr<std::vector<int>> sharedPtr = std::make_shared<std::vector<i
 CxxUtils::WeakPtr<std::vector<int>> weakPtr = sharedPtr;
 CxxUtils::Instance<std::vector<int>> instance;
 CxxUtils::Reference<std::vector<int>> instanceRef = instance;
+```
+
+### Enum flags
+`enum_flags.h` contains template class for supporting flags based on enums
+
+**Example:**
+```cpp
+#include "CxxUtils/enum_flags.h"
+
+enum class Flags : std::uint32_t {
+    None  = 0,
+    Flag1 = 1 << 0,
+    Flag2 = 1 << 1,
+    Flag3 = 1 << 2
+};
+
+CxxUtils::EnumFlags<Flags> flags{Flags::Flag2, Flags::Flag1};
+if (flags & Flags::Flag1) onFlag1Set();
 ```
 
 ## Contributing

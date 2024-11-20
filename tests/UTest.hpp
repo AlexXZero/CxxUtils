@@ -25,6 +25,15 @@
 #define UTEST_ASSERT_EQUAL_VECTOR(expected, actual) \
     if ((actual) != (expected)) UTEST_FAIL("%s(%zu) != %s(%zu)", #actual, actual.size(), #expected, expected.size())
 
+#define UTEST_ASSERT_GRATER(expected, actual) \
+    if ((actual) >= (expected)) UTEST_FAIL("%s >= %s", #actual, #expected)
+
+#define UTEST_ASSERT_LESS(expected, actual) \
+    if ((actual) <= (expected)) UTEST_FAIL("%s <= %s", #actual, #expected)
+
+#define UTEST_ASSERT_INT_WITHIN(delta, expected, actual) \
+    if (std::abs((int)(actual) - (int)(expected)) > (delta)) UTEST_FAIL("%s != %s +/- %s", #actual, #expected, #delta)
+
 #define UTEST_DBG(msg, ...) //UTEST_PRINT(msg, ##__VA_ARGS__)
 
 #define UTEST(Name) \

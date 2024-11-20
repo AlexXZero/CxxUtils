@@ -402,6 +402,9 @@ public:
     constexpr bool operator==(const Reference& other) const noexcept {
         return m_reference == other.m_reference;
     }
+    constexpr bool operator!=(const Reference& other) const noexcept {
+        return m_reference != other.m_reference;
+    }
 
     /**
      * @brief Accesses the referenced object through a pointer.

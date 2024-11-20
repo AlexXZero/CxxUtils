@@ -114,6 +114,7 @@ UTEST(TestClear)
     test.clear();
 
     // Then:
+    UTEST_ASSERT_EQUAL(test, TestEnum::Zeroth);
     UTEST_ASSERT_FALSE(test.contains(TestEnum::Zeroth));
     UTEST_ASSERT_FALSE(test.contains(TestEnum::First));
     UTEST_ASSERT_FALSE(test.contains(TestEnum::Second));

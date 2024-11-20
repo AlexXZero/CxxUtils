@@ -2,6 +2,7 @@
 #include <CxxUtils/memory.h>
 
 // Instance compile-time tests:
+static_assert(sizeof(CxxUtils::Reference<std::vector<int>>) == sizeof(uintptr_t));
 static_assert(std::is_same_v<CxxUtils::Instance<uint64_t>, CxxUtils::Instance<uint64_t, CxxUtils::StoragePolicy::HeapLess>>);
 static_assert(!std::is_same_v<CxxUtils::Instance<uint64_t, CxxUtils::StoragePolicy::StoreInHeap>, CxxUtils::Instance<uint64_t, CxxUtils::StoragePolicy::HeapLess>>);
 static_assert(std::is_same_v<CxxUtils::Instance<std::array<uint64_t, 1000>>, CxxUtils::Instance<std::array<uint64_t, 1000>, CxxUtils::StoragePolicy::StoreInHeap>>);

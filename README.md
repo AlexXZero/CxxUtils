@@ -17,6 +17,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Logger](#logger)
   - [Enhanced Memory Management](#enhanced-memory-management)
   - [Enum flags](#enum-flags)
+  - [Periodic Task](#periodic-task)
 - [License](#license)
 
 ## Features
@@ -28,6 +29,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Logger**: Lightweight debugging macros.
 - **Memory Management**: Improved smart pointers, including enhanced `WeakPtr`.
 - **Enum flags**: Create flags using enums with supporting And, Or and other operators.
+- **Periodic Task**: Manage periodic tasks efficiently.
 
 ## Getting Started
 
@@ -190,6 +192,30 @@ enum class Flags : std::uint32_t {
 
 CxxUtils::EnumFlags<Flags> flags{Flags::Flag2, Flags::Flag1};
 if (flags & Flags::Flag1) onFlag1Set();
+```
+
+### Periodic Task
+`periotic_task.h` provides a multithreaded periodic task scheduler for efficiently managing concurrent tasks.
+
+**Example:**
+```cpp
+#include "CxxUtils/periotic_task.h"
+
+// PeriodicFunction example
+CxxUtils::PeriodicFunction task(100ms, []{ CxxUtils::LogInfo() << "Periodic message"; });
+task.start();
+
+// PeriodicTask class example
+class CustomPeriodicTask : final public PeriodicTask {
+public:
+    CustomPeriodicTask() : PeriodicTask(100ms) {}
+
+private:
+    void onExecute() final;
+    void onStart() final; // optional
+    void onStop() final; // optional
+};
+
 ```
 
 ## Contributing

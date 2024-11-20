@@ -13,7 +13,7 @@ add_compile_options(-O2 -Wall -Wextra -Wno-unused-parameter)
 
 # Specify the source files
 add_library(CxxUtils STATIC
-    src/file.cpp
+    src/periodic_task.cpp
 )
 
 # Specify the include directories for the library

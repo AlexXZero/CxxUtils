@@ -23,7 +23,6 @@ function(add_test_executable test_file)
     add_executable(${test_name} ${test_file})
     target_link_libraries(${test_name} PRIVATE
         CxxUtils            # Test lib
-        pthread             # Used for TestRWLock
         ${ZLIB_LIBRARIES}   # Used for TestZLib
     )
 endfunction()

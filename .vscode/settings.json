@@ -73,6 +73,9 @@
         "cinttypes": "cpp",
         "typeinfo": "cpp",
         "variant": "cpp",
-        "locale": "cpp"
+        "locale": "cpp",
+        "cassert": "cpp",
+        "csignal": "cpp",
+        "set": "cpp"
     }
 }

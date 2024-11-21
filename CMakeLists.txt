@@ -21,3 +21,8 @@ target_include_directories(CxxUtils
     PUBLIC ${PROJECT_SOURCE_DIR}/include
     PRIVATE ${PROJECT_SOURCE_DIR}/include/CxxUtils
 )
+
+# Link dependent libraries
+target_link_libraries(CxxUtils PRIVATE
+    pthread
+)

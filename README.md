@@ -19,6 +19,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Enum flags](#enum-flags)
   - [Periodic Task](#periodic-task)
   - [Termination Signal Handling](#termination-signal-handling)
+  - [Option Parser](#option-parser)
 - [License](#license)
 
 ## Features
@@ -32,6 +33,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Enum flags**: Create flags using enums with supporting And, Or and other operators.
 - **Periodic Task**: Manage periodic tasks efficiently.
 - **Termination Signal Handling**: Handle `SIGTERM` with custom wait functions.
+- **Option Parser**: Parse argv options.
 
 ## Getting Started
 
@@ -221,13 +223,33 @@ private:
 ```
 
 ### Termination Signal Handling
-`sigterm.h` includes a function to wait for a `SIGTERM` or `SIGINT` signal.
+The `sigterm.h` includes a function to wait for a `SIGTERM` or `SIGINT` signal.
 
 **Example:**
 ```cpp
 #include "CxxUtils/sigterm.h"
 
 CxxUtils::TerminationSignal::wait();
+```
+
+### Option Parser
+The `option_parser.h` provides the OptionParser class for parsing command-line options.
+
+**Example:**
+```cpp
+#include "CxxUtils/option_parser.h"
+
+CxxUtils::OptionParser options {argc, argv,
+    CxxUtils::Option{'p', {"port",     "Set server port",       "1234"}},
+    CxxUtils::Option{'l', {"login",    "Set user name",         "user"}},
+    CxxUtils::Option{'s', {"password", "Set user password",     ""}},
+    CxxUtils::Option{'f', {            "Set foreground mode"    }},
+};
+
+uint16_t port = options['p'];
+const char *login = options['l'];
+const char *password = options['s'];
+bool is_foreground = options['f'];
 ```
 
 ## Contributing

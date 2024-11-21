@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <vector>
+#include <string_view>
 
 #define UTEST_PRINT(fmt, ...) fprintf(stderr, "%s:%d: %s: " fmt "\n", __FILE__, __LINE__, __FUNCTION__, ##__VA_ARGS__)
 #define UTEST_FAIL(message, ...) do { UTEST_PRINT("FAILED! " message, ##__VA_ARGS__); throw UTest::TestFailException(); } while (0)
@@ -20,10 +21,13 @@
     if ((actual) == (expected)) UTEST_FAIL("%s == %s", #actual, #expected)
 
 #define UTEST_ASSERT_EQUAL_UINT32(expected, actual) \
-    if ((uint32_t)(actual) != (uint32_t)(expected)) UTEST_FAIL("FAILED! %u != %u", actual, expected)
+    if ((uint32_t)(actual) != (uint32_t)(expected)) UTEST_FAIL("FAILED! %u != %u", (uint32_t)(actual), (uint32_t)(expected))
 
 #define UTEST_ASSERT_EQUAL_VECTOR(expected, actual) \
     if ((actual) != (expected)) UTEST_FAIL("%s(%zu) != %s(%zu)", #actual, actual.size(), #expected, expected.size())
+
+#define UTEST_ASSERT_EQUAL_STRING(expected, actual) \
+    if (std::string_view(actual) != std::string_view(expected)) UTEST_FAIL("%s != %s", #actual, #expected)
 
 #define UTEST_ASSERT_GRATER(expected, actual) \
     if ((actual) >= (expected)) UTEST_FAIL("%s >= %s", #actual, #expected)
@@ -32,7 +36,7 @@
     if ((actual) <= (expected)) UTEST_FAIL("%s <= %s", #actual, #expected)
 
 #define UTEST_ASSERT_INT_WITHIN(delta, expected, actual) \
-    if (std::abs((int)(actual) - (int)(expected)) > (delta)) UTEST_FAIL("%s != %s +/- %s", #actual, #expected, #delta)
+    if (std::abs((int)(actual) - (int)(expected)) > (delta)) UTEST_FAIL("%d != %d +/- %d", (int)(actual), (int)(expected), (int)(delta))
 
 #define UTEST_DBG(msg, ...) //UTEST_PRINT(msg, ##__VA_ARGS__)
 

@@ -18,6 +18,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Enhanced Memory Management](#enhanced-memory-management)
   - [Enum flags](#enum-flags)
   - [Periodic Task](#periodic-task)
+  - [Termination Signal Handling](#termination-signal-handling)
 - [License](#license)
 
 ## Features
@@ -30,6 +31,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Memory Management**: Improved smart pointers, including enhanced `WeakPtr`.
 - **Enum flags**: Create flags using enums with supporting And, Or and other operators.
 - **Periodic Task**: Manage periodic tasks efficiently.
+- **Termination Signal Handling**: Handle `SIGTERM` with custom wait functions.
 
 ## Getting Started
 
@@ -216,6 +218,16 @@ private:
     void onStop() final; // optional
 };
 
+```
+
+### Termination Signal Handling
+`sigterm.h` includes a function to wait for a `SIGTERM` or `SIGINT` signal.
+
+**Example:**
+```cpp
+#include "CxxUtils/sigterm.h"
+
+CxxUtils::TerminationSignal::wait();
 ```
 
 ## Contributing

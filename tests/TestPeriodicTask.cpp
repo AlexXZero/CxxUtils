@@ -19,7 +19,7 @@ UTEST(NotStartedPeriodicTask)
     std::this_thread::sleep_for(350ms);
 
     // Then:
-    UTEST_ASSERT_EQUAL(0, TestFunc_fake.call_count);
+    UTEST_ASSERT_EQUAL(0u, TestFunc_fake.call_count);
 }
 
 UTEST(StartedPeriodicTask)
@@ -34,7 +34,7 @@ UTEST(StartedPeriodicTask)
     task.stop();
 
     // Then:
-    UTEST_ASSERT_EQUAL(3, TestFunc_fake.call_count);
+    UTEST_ASSERT_EQUAL(3u, TestFunc_fake.call_count);
 }
 
 UTEST(StoppedPeriodicTask)
@@ -53,7 +53,7 @@ UTEST(StoppedPeriodicTask)
     task.stop();
 
     // Then:
-    UTEST_ASSERT_EQUAL(2, TestFunc_fake.call_count);
+    UTEST_ASSERT_EQUAL(2u, TestFunc_fake.call_count);
 }
 
 UTEST(PeriodicTaskBenchMark)
@@ -76,5 +76,5 @@ UTEST(PeriodicTaskBenchMark)
     }
 
     // Then:
-    UTEST_ASSERT_INT_WITHIN(100, std::thread::hardware_concurrency() * 50, TestFunc_fake.call_count);
+    UTEST_ASSERT_INT_WITHIN(100u, std::thread::hardware_concurrency() * 50u, TestFunc_fake.call_count);
 }

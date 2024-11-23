@@ -32,7 +32,6 @@ template<LogLevel logLevel>
 class Logger {
     static_assert(logLevel != LogLevel::Off);
 public:
-    template<typename... Args>
     Logger(const char* file, const char* function, unsigned line) noexcept {
         assert(file != nullptr);
         assert(function != nullptr);

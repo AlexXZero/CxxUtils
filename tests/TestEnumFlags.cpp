@@ -135,3 +135,21 @@ UTEST(TestEquality)
     UTEST_ASSERT_NOT_EQUAL(test1, test2);
     UTEST_ASSERT_EQUAL(test1, test3);
 }
+
+UTEST(TestIterators)
+{
+    // Given:
+    const CxxUtils::EnumFlags<TestEnum> test{TestEnum::First, TestEnum::Third};
+
+    // When:
+    CxxUtils::EnumFlags<TestEnum> iterated{};
+    CxxUtils::EnumFlags<TestEnum> not_iterated{TestEnum::Zeroth, TestEnum::First, TestEnum::Second, TestEnum::Third};
+    for (auto flag : test) {
+        iterated.set(flag);
+        not_iterated.clear(flag);
+    }
+
+    // Then:
+    UTEST_ASSERT_EQUAL(test, iterated);
+    UTEST_ASSERT_EQUAL(CxxUtils::EnumFlags<TestEnum>({TestEnum::Zeroth, TestEnum::Second}), not_iterated);
+}

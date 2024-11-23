@@ -1,6 +1,7 @@
 #ifndef CXX_UTILS_ENUM_FLAGS_H
 #define CXX_UTILS_ENUM_FLAGS_H
 
+#include <iterator>
 #include <type_traits>
 
 namespace CxxUtils {
@@ -89,12 +90,72 @@ public:
         return m_value;
     }
 
-    constexpr void clear() {
+    constexpr EnumFlags& clear() {
         m_value = 0;
+        return *this;
+    }
+
+    constexpr EnumFlags& clear(Enum flag) {
+        m_value &= ~static_cast<UnderlyingType>(flag);
+        return *this;
+    }
+
+    constexpr EnumFlags& set(Enum flag) {
+        m_value |= static_cast<UnderlyingType>(flag);
+        return *this;
     }
 
     constexpr explicit operator bool() const {
         return m_value != 0;
+    }
+
+    // Iterators
+    class Iterator {
+    public:
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = Enum;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const Enum*;
+        using reference = const Enum&;
+
+        constexpr Iterator(Enum current, UnderlyingType remaining)
+            : m_current(current), m_remaining(remaining) {}
+
+        constexpr Enum operator*() const { return m_current; }
+
+        constexpr Iterator& operator++() {
+            m_remaining &= (m_remaining - 1); // Clear the lowest set bit
+            UnderlyingType next_bit = m_remaining & -m_remaining; // Find the next lowest set bit
+            m_current = static_cast<Enum>(next_bit);
+            return *this;
+        }
+
+        constexpr Iterator operator++(int) {
+            Iterator temp = *this;
+            ++(*this);
+            return temp;
+        }
+
+        constexpr bool operator==(const Iterator& other) const {
+            return m_remaining == other.m_remaining;
+        }
+
+        constexpr bool operator!=(const Iterator& other) const {
+            return m_remaining != other.m_remaining;
+        }
+
+    private:
+        Enum m_current;
+        UnderlyingType m_remaining;
+    };
+
+    constexpr Iterator begin() const {
+        UnderlyingType first_bit = m_value & -m_value; // Isolate the lowest set bit
+        return Iterator(static_cast<Enum>(first_bit), m_value);
+    }
+
+    constexpr Iterator end() const {
+        return Iterator(static_cast<Enum>(0), 0); // End when no bits are set
     }
 
 private:

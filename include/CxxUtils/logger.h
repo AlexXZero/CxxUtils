@@ -1,6 +1,7 @@
 #ifndef CXX_UTILS_LOGGER_H
 #define CXX_UTILS_LOGGER_H
 
+#include "format.h"
 #include <chrono>
 #include <iostream>
 #include <cassert>
@@ -70,31 +71,28 @@ public:
 
         if constexpr (logLevel <= cDebugLevel) {
             // Print log timestamp
+            char timeBuffer[32]; // 21 bytes actually required
             auto now = std::chrono::system_clock::now();
             auto time = std::chrono::system_clock::to_time_t(now);
-            std::strftime(m_buffer, sizeof(m_buffer), "%Y-%m-%d %H:%M:%S ", std::localtime(&time));
-            m_currentPos = std::strlen(m_buffer);
-            assert(m_currentPos < sizeof(m_buffer));
+            std::strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S ", std::localtime(&time));
+            assert(strnlen(timeBuffer, sizeof(timeBuffer)) < sizeof(timeBuffer));
+            m_buffer.append(timeBuffer);
 
             // Print log level
-            append("[%s%s%s] ", logLevelColor(), logLevelName(), cDefault);
+            m_buffer.append("[%s%s%s] ", logLevelColor(), logLevelName(), cDefault);
 
             // Print log placement
-            append("%s:%u: %s: ", file, line, function);
+            m_buffer.append("%s:%u: %s: ", file, line, function);
         }
     }
 
     ~Logger() {
         if constexpr (logLevel <= cDebugLevel) {
             // Add new line character at the end
-            if (m_currentPos > sizeof(m_buffer) - 2) {
-                m_currentPos = sizeof(m_buffer) - 2;
-            }
-            m_buffer[m_currentPos++] = '\n';
-            m_buffer[m_currentPos] = '\0';
+            m_buffer.finalize("\n");
 
             // Single operator<< usage guarantee avoiding issue of mixing line with other threads' output
-            std::cerr << m_buffer;
+            std::cerr << std::string_view(m_buffer);
         }
     }
 
@@ -102,14 +100,14 @@ public:
     Logger& operator<<(const T& value) {
         if constexpr (logLevel <= cDebugLevel) {
             if constexpr (std::is_integral<T>::value) {
-                append("%lld", static_cast<long long>(value));
+                m_buffer.append("%lld", static_cast<long long>(value));
             } else if constexpr (std::is_floating_point<T>::value) {
-                append("%lf", static_cast<double>(value));
+                m_buffer.append("%lf", static_cast<double>(value));
             } else if constexpr (std::is_constructible<std::string_view, T>::value) {
                 std::string_view string(value);
-                append("%.*s", static_cast<int>(string.size()), string.data());
+                m_buffer.append("%.*s", static_cast<int>(string.size()), string.data());
             } else {
-                append("%s", std::to_string(value).c_str());
+                m_buffer.append("%s", std::to_string(value).c_str());
             }
         }
         return *this;
@@ -118,23 +116,13 @@ public:
     template<typename... Args>
     Logger& append(Args... format) {
         if constexpr (logLevel <= cDebugLevel && sizeof...(format) > 0) {
-            const auto remainingSpace = sizeof(m_buffer) - m_currentPos - 1;
-            const auto written = std::snprintf(m_buffer + m_currentPos, remainingSpace, format...);
-            if (written >= 0 && static_cast<size_t>(written) < remainingSpace) {
-                m_currentPos += written;
-            } else { // buffer is full, drop extra
-                m_currentPos = sizeof(m_buffer) - 1;
-                m_buffer[m_currentPos] = '\0';
-            }
+            m_buffer.append(std::forward<Args>(format)...);
         }
         return *this;
     }
 
 private:
-    using FastStackBuffer = char[1024];
-
-    FastStackBuffer m_buffer;
-    std::size_t     m_currentPos = 0;
+    Format<> m_buffer;
 };
 
 #define Log(level, ...) Logger<level>{__FILE__, __FUNCTION__, __LINE__}.append(__VA_ARGS__)

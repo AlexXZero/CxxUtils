@@ -15,6 +15,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Reversed Iteration](#reversed-iteration)
   - [Compression](#compression)
   - [Logger](#logger)
+  - [Custom Exception Handling](#custom-exception-handling)
   - [Enhanced Memory Management](#enhanced-memory-management)
   - [Enum flags](#enum-flags)
   - [Periodic Task](#periodic-task)
@@ -29,6 +30,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Reversed Iteration**: Easily iterate over containers in reverse.
 - **Compression**: Compress and decompress data using zlib.
 - **Logger**: Lightweight debugging macros.
+- **Custom Exception Handling**: Enhanced exception handling with file and line tracking.
 - **Memory Management**: Improved smart pointers, including enhanced `WeakPtr`.
 - **Enum flags**: Create flags using enums with supporting And, Or and other operators.
 - **Periodic Task**: Manage periodic tasks efficiently.
@@ -164,6 +166,22 @@ CxxUtils::LogTrace() << "Test trace message";
 
 CxxUtils::LogWarning("Formatted %s message", "warning") << " again" << 234u << "," << 1.2;
 CxxUtils::LogWarning("Formatted %s message", "warning").append(" appended %u, %0.1f", 234u, 1.2f);
+```
+
+### Custom Exception Handling
+The `exception.h` module provides a custom exception class with file and line information.
+
+**Example:**
+```cpp
+#include "CxxUtils/exception.h"
+
+try {
+    throw CxxUtils::Exception("An error occurred");
+} catch (const CxxUtils::Exception& exception) {
+    CxxUtils::LogError("Exception! %s:%d: %s: %s",
+                       exception.file(), exception.line(),
+                       exception.function(), exception.what());
+}
 ```
 
 ### Enhanced Memory Management

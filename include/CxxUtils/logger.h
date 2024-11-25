@@ -2,10 +2,8 @@
 #define CXX_UTILS_LOGGER_H
 
 #include "format.h"
-#include <chrono>
 #include <iostream>
 #include <cassert>
-#include <cstring>
 
 // TODO: add ability to print logging into custom output stream (i.e. not only std::cerr)
 
@@ -22,8 +20,10 @@ enum class LogLevel {
 };
 
 // TODO: dynamic changing debug level (global, per file, per function, per debugEntry using line)
-#ifdef DEBUG_LEVEL
-constexpr LogLevel cDebugLevel = DEBUG_LEVEL;
+#ifdef CXX_UTILS_LOGGING_LEVEL
+constexpr LogLevel cDebugLevel = CXX_UTILS_LOGGING_LEVEL;
+#elif defined(NDEBUG)
+constexpr LogLevel cDebugLevel = CxxUtils::LogLevel::Error;
 #else
 constexpr LogLevel cDebugLevel = CxxUtils::LogLevel::Warning;
 #endif
@@ -33,56 +33,49 @@ template<LogLevel logLevel>
 class Logger {
     static_assert(logLevel != LogLevel::Off);
 public:
-    Logger(const char* file, const char* function, unsigned line) noexcept {
-        assert(file != nullptr);
-        assert(function != nullptr);
-        assert(line > 0);
-
-        constexpr const char* cPurple   = "\033[35m";
-        constexpr const char* cRed      = "\033[31m";
-        constexpr const char* cYellow   = "\033[33m";
-        constexpr const char* cGreen    = "\033[32m";
-        constexpr const char* cBlue     = "\033[34m";
-        constexpr const char* cDefault  = "\033[m";
-
-        static constexpr auto logLevelColor = []() {
-            switch (logLevel) {
-            case LogLevel::Panic:   return cPurple;
-            case LogLevel::Error:   return cRed;
-            case LogLevel::Warning: return cYellow;
-            case LogLevel::Info:    return cGreen;
-            case LogLevel::Debug:   return cBlue;
-            case LogLevel::Trace:   return cBlue;
-            default:                return cDefault;
-            }
-        };
-
-        static constexpr auto logLevelName = []() {
-            switch (logLevel) {
-            case LogLevel::Panic:   return "Panic";
-            case LogLevel::Error:   return "Error";
-            case LogLevel::Warning: return "Warning";
-            case LogLevel::Info:    return "Info";
-            case LogLevel::Debug:   return "Debug";
-            case LogLevel::Trace:   return "Trace";
-            default:                return "";
-            }
-        };
-
+    /**
+     * @brief Constructs a Logger object with an optional timestamp and variable log components.
+     *
+     * This constructor initializes the logger by optionally prepending a formatted timestamp and appending
+     * additional log components passed as tuples. It supports multiple log formats, including a timestamp,
+     * custom tags, and file location details.
+     *
+     * The constructor works as follows:
+     * - If a `timestamp` format is provided, it will be formatted and prepended to the log message.
+     * - Additional tuples can be passed to append log components (such as log tags or function information).
+     * - The log level determines whether the message is logged at all; messages below the configured level are omitted.
+     *
+     * @param timestamp A format string for the timestamp (default is `nullptr` if no timestamp is required).
+     *                  The format should fit into a 32-byte buffer, e.g., "%Y-%m-%d %H:%M:%S ".
+     * @param tuples Variadic list of tuples, each containing the components to be logged.
+     *              The components are forwarded as arguments and appended to the log message.
+     *
+     * @note The timestamp should fit within a 32-byte buffer to prevent buffer overflow.
+     *
+     * @example
+     *  Logger(); // No prefix
+     *  Logger("%Y-%m-%d %H:%M:%S "); // Timestamp only
+     *  Logger("%Y-%m-%d %H:%M:%S ", std::forward_as_tuple("[dbg] ")); // Timestamp + tag
+     *  Logger("%Y-%m-%d %H:%M:%S ", std::forward_as_tuple("[%s%s\033[m] ", tagColor, tagText),
+     *         std::forward_as_tuple("%s:%d: %s: ", __FILE__, __LINE__, __FUNCTION__)); // Timestamp + tag + place
+     *
+     * @note The constructor uses `std::apply` to unpack the tuples and append their contents to the buffer.
+     */
+    template <typename... Tuples>
+    Logger(const char* timestamp = nullptr, [[maybe_unused]] Tuples... tuples) {
         if constexpr (logLevel <= cDebugLevel) {
             // Print log timestamp
-            char timeBuffer[32]; // 21 bytes actually required
-            auto now = std::chrono::system_clock::now();
-            auto time = std::chrono::system_clock::to_time_t(now);
-            std::strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S ", std::localtime(&time));
-            assert(strnlen(timeBuffer, sizeof(timeBuffer)) < sizeof(timeBuffer));
-            m_buffer.append(timeBuffer);
+            if (timestamp != nullptr) {
+                char timeBuffer[32];
+                auto time = std::time(nullptr);
+                std::strftime(timeBuffer, sizeof(timeBuffer), timestamp, std::localtime(&time));
+                m_buffer.append(timeBuffer);
+            }
 
-            // Print log level
-            m_buffer.append("[%s%s%s] ", logLevelColor(), logLevelName(), cDefault);
-
-            // Print log placement
-            m_buffer.append("%s:%u: %s: ", file, line, function);
+            // Print tuples
+            ([&]() { std::apply([this](auto&&... packArgs) {
+                    m_buffer.append(std::forward<decltype(packArgs)>(packArgs)...);
+            }, tuples); }(), ...);
         }
     }
 
@@ -125,39 +118,45 @@ private:
     Format<> m_buffer;
 };
 
-#define Log(level, ...) Logger<level>{__FILE__, __FUNCTION__, __LINE__}.append(__VA_ARGS__)
-#define LogPanic(...)   Log(CxxUtils::LogLevel::Panic, __VA_ARGS__)
-#define LogError(...)   Log(CxxUtils::LogLevel::Error, __VA_ARGS__)
-#define LogWarning(...) Log(CxxUtils::LogLevel::Warning, __VA_ARGS__)
-#define LogInfo(...)    Log(CxxUtils::LogLevel::Info, __VA_ARGS__)
-#define LogDebug(...)   Log(CxxUtils::LogLevel::Debug, __VA_ARGS__)
-#define LogTrace(...)   Log(CxxUtils::LogLevel::Trace, __VA_ARGS__)
+#ifdef CXX_UTILS_LOGGER_USE_COLORS /* Colorize with ANSI escape sequences. */
+
+#define CXX_UTILS_LOGGER_COLOR_RED     "\033[31m"
+#define CXX_UTILS_LOGGER_COLOR_GREEN   "\033[32m"
+#define CXX_UTILS_LOGGER_COLOR_YELLOW  "\033[33m"
+#define CXX_UTILS_LOGGER_COLOR_BLUE    "\033[34m"
+#define CXX_UTILS_LOGGER_COLOR_PURPLE  "\033[35m"
+#define CXX_UTILS_LOGGER_COLOR_RESET   "\033[m"
+
+#else
+
+#define CXX_UTILS_LOGGER_COLOR_RED     ""
+#define CXX_UTILS_LOGGER_COLOR_GREEN   ""
+#define CXX_UTILS_LOGGER_COLOR_YELLOW  ""
+#define CXX_UTILS_LOGGER_COLOR_BLUE    ""
+#define CXX_UTILS_LOGGER_COLOR_PURPLE  ""
+#define CXX_UTILS_LOGGER_COLOR_RESET   ""
+
+#endif /* CXX_UTILS_LOGGER_COLOR */
+
+#define CXX_UTILS_LOGGER_(tag, color, level, ...)                               \
+    Logger<level>("%Y-%m-%d %H:%M:%S ",                                         \
+        std::forward_as_tuple("[" color tag CXX_UTILS_LOGGER_COLOR_RESET "] "), \
+        std::forward_as_tuple("%s:%d: %s: ", __FILE__, __LINE__, __PRETTY_FUNCTION__), \
+        std::forward_as_tuple(__VA_ARGS__)                                      \
+    )
+
+#define LogPanic(...)   CXX_UTILS_LOGGER_(" panic ",    CXX_UTILS_LOGGER_COLOR_PURPLE,  CxxUtils::LogLevel::Panic,      __VA_ARGS__)
+#define LogError(...)   CXX_UTILS_LOGGER_(" error ",    CXX_UTILS_LOGGER_COLOR_RED,     CxxUtils::LogLevel::Error,      __VA_ARGS__)
+#define LogWarning(...) CXX_UTILS_LOGGER_("warning",    CXX_UTILS_LOGGER_COLOR_YELLOW,  CxxUtils::LogLevel::Warning,    __VA_ARGS__)
+#define LogInfo(...)    CXX_UTILS_LOGGER_(" info  ",    CXX_UTILS_LOGGER_COLOR_GREEN,   CxxUtils::LogLevel::Info,       __VA_ARGS__)
+#define LogDebug(...)   CXX_UTILS_LOGGER_(" debug ",    CXX_UTILS_LOGGER_COLOR_BLUE,    CxxUtils::LogLevel::Debug,      __VA_ARGS__)
+#define LogTrace(...)   CXX_UTILS_LOGGER_(" trace ",    CXX_UTILS_LOGGER_COLOR_BLUE,    CxxUtils::LogLevel::Trace,      __VA_ARGS__)
+
+#define LogTodo(...)    CXX_UTILS_LOGGER_(" todo  ",    CXX_UTILS_LOGGER_COLOR_YELLOW,  CxxUtils::LogLevel::Warning,    __VA_ARGS__)
+#define LogFixme(...)   CXX_UTILS_LOGGER_(" fixme ",    CXX_UTILS_LOGGER_COLOR_GREEN,   CxxUtils::LogLevel::Warning,    __VA_ARGS__)
+#define LogErrno(...)   CXX_UTILS_LOGGER_(" errno ",    CXX_UTILS_LOGGER_COLOR_YELLOW,  CxxUtils::LogLevel::Error,      strerror(errno))
 
 }
 
-#ifndef NDEBUG // for compatibility with old version
-#include <cstdlib> // for std::abort();
-#define panic(...)  do {CxxUtils::LogPanic(__VA_ARGS__); std::abort(); } while (0)
-#define error(...)  if (CxxUtils::cDebugLevel >= CxxUtils::LogLevel::Error) CxxUtils::LogError(__VA_ARGS__)
-#define warning(...)if (CxxUtils::cDebugLevel >= CxxUtils::LogLevel::Warning) CxxUtils::LogWarning(__VA_ARGS__)
-#define info(...)   if (CxxUtils::cDebugLevel >= CxxUtils::LogLevel::Info) CxxUtils::LogInfo(__VA_ARGS__)
-#define debug(...)  if (CxxUtils::cDebugLevel >= CxxUtils::LogLevel::Debug) CxxUtils::LogDebug(__VA_ARGS__)
-#define trace(...)  if (CxxUtils::cDebugLevel >= CxxUtils::LogLevel::Trace) CxxUtils::LogTrace(__VA_ARGS__)
-
-//#define log(...)    std::cerr << "LOG: " << CxxUtils::formatToString_(__VA_ARGS__) << std::endl
-#define fixme(...)  std::cerr << "FIXME: " << CxxUtils::formatToString_(__VA_ARGS__) << std::endl
-#define print_errno(...) std::cerr << "ERRNO: " << strerror(errno) << std::endl
-#else
-#define panic(...)   ((void)0)
-#define error(...)   ((void)0)
-#define warning(...) ((void)0)
-#define info(...)    ((void)0)
-#define debug(...)   ((void)0)
-#define trace()      ((void)0)
-
-//#define log(...)     ((void)0)
-#define fixme(...)   ((void)0)
-#define print_errno(...) ((void)0)
-#endif
 
 #endif // CXX_UTILS_LOGGER_H

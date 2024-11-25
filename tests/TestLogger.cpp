@@ -13,8 +13,6 @@ UTEST(TestLogger)
 
     CxxUtils::LogWarning("Formatted %s message", "warning") << " again" << 234u << "," << 1.2;
     CxxUtils::LogWarning("Formatted %s message", "warning").append(" again %u, %0.1f", 234u, 1.2f);
-    warning("Formatted %s message", "warning");
-    info("Formatted %s message", "info");
 
     CxxUtils::LogWarning("Log super long message %s",
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

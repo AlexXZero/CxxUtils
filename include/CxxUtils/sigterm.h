@@ -1,6 +1,9 @@
 #ifndef CXX_UTILS_SIGTERM_H
 #define CXX_UTILS_SIGTERM_H
 
+#include "logger.h"
+#include "exception.h"
+#include "stacktrace.h"
 #include <condition_variable>
 #include <optional>
 #include <atomic>
@@ -12,6 +15,42 @@ namespace CxxUtils {
 
 class TerminationSignal {
 public:
+    /**
+     * @brief Initializes error handling mechanisms for the application.
+     *
+     * This method sets up custom handlers for `std::terminate` and `SIGSEGV`
+     * signals. The handlers capture stack traces and log error information to
+     * facilitate debugging when a critical error or unhandled exception occurs.
+     *
+     * This method should be called at the application's startup to ensure
+     * consistent error handling behavior.
+     */
+    static void initErrorHandling() {
+        std::set_terminate([](){
+            LogError("Terminate! In-place stack trace:");
+            std::cerr << StackTrace();
+
+            try {
+                if (std::exception_ptr pException{std::current_exception()}) {
+                    std::rethrow_exception(pException);
+                }
+            } catch (const Exception& ex) {
+                LogError("Terminate: unhandled exception: %s", ex.what());
+                std::cerr << ex.stacktrace();
+            } catch (const std::exception& ex) {
+                LogError("Terminate: unhandled exception: %s", ex.what());
+            } catch (...) {
+                LogError("Terminate: Unknown exception caught\n");
+            }
+            std::abort();
+        });
+        std::signal(SIGSEGV, [](int){
+            LogError("Segmentation fault");
+            std::cerr << StackTrace();
+            std::abort();
+        });
+    }
+
     /**
      * @brief Waits for the SIGTERM or SIGINT signal to be received.
      *

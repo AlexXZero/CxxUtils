@@ -2,6 +2,7 @@
 #define CXX_UTILS_EXCEPTION_H
 
 #include "format.h"
+#include "stacktrace.h"
 #include <stdexcept>
 
 namespace CxxUtils {
@@ -25,12 +26,13 @@ public:
     const char* function() const { return m_function; }
     const char* file() const { return m_file; }
     int line() const { return m_line; }
+    const StackTrace<>& stacktrace() const { return m_stacktrace; }
 
 private:
     const char* m_file;
     const char* m_function;
     int m_line;
-    // TODO: m_stacktrace
+    StackTrace<> m_stacktrace;
 };
 
 /* from http://stackoverflow.com/questions/2670816/how-can-i-use-the-compile-time-constant-line-in-a-string */

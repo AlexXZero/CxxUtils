@@ -4,6 +4,7 @@
         "tests/CxxUtils": true
     },
     "cSpell.words": [
+        "demangled",
         "UTEST"
     ],
     "files.associations": {

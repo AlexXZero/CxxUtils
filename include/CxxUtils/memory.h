@@ -135,71 +135,6 @@ private:
     std::weak_ptr<T> m_wp;
 };
 
-#if 0 // original
-/**
- * @brief A lightweight wrapper around a single instance of type T.
- * Provides access to the underlying instance through pointer and reference operators.
- * @tparam T The type of the instance.
- */
-template<typename T> class Instance {
-public:
-    /**
-     * @brief Constructs an Instance object with the given arguments forwarded to the constructor of T.
-     * @tparam Args Parameter pack for the constructor arguments.
-     * @param args The arguments to be forwarded to the constructor of T.
-     */
-    template<typename... Args>
-    constexpr Instance(Args&&... args) noexcept : m_instance(std::forward<Args>(args)...) {}
-    ~Instance() = default;
-
-    /**
-     * @brief Move assignment operator for Instance objects.
-     * @param other Another Instance object to move from.
-     * @return Reference to the modified Instance object.
-     */
-    constexpr Instance& operator=(Instance&& other) noexcept {
-        m_instance = std::move(other.m_instance);
-        return *this;
-    }
-
-    /**
-     * @brief Copy assignment operator for Instance objects.
-     * @param other Another Instance object to copy from.
-     * @return Reference to the modified Instance object.
-     */
-    constexpr Instance& operator=(const Instance& other) noexcept {
-        m_instance = other.m_instance;
-        return *this;
-    }
-
-    /**
-     * @brief Accesses the underlying instance through a pointer.
-     * @return Pointer to the underlying instance.
-     */
-    constexpr T* operator->() const noexcept {
-        return &m_instance;
-    }
-
-    /**
-     * @brief Dereferences the underlying instance.
-     * @return Reference to the underlying instance.
-     */
-    constexpr T& operator*() const noexcept {
-        return m_instance;
-    }
-
-    /**
-     * @brief Conversion operator that returns the associated object.
-     * @return Reference to the underlying instance.
-     */
-    constexpr operator T&() const noexcept {
-        return m_instance;
-    }
-
-private:
-    T m_instance; /**< The underlying instance. */
-};
-#else
 enum class StoragePolicy {
     HeapLess,
     StoreInHeap,
@@ -309,7 +244,7 @@ public:
     constexpr Instance(Args&&... args) : m_instance(std::make_unique<Heir>(std::forward<Args>(args)...)) {}
     ~Instance() = default;
     constexpr Instance(const Instance& other) : m_instance(std::make_unique<T>(*other)) {}
-    constexpr Instance(Instance&& other) : m_instance(std::move(other.m_instance)) {}
+    constexpr Instance(Instance&& other) noexcept : m_instance(std::move(other.m_instance)) {}
 
     /**
      * @brief Move assignment operator for Instance objects.
@@ -326,7 +261,7 @@ public:
      * @param other Another Instance object to copy from.
      * @return Reference to the modified Instance object.
      */
-    constexpr Instance& operator=(const Instance& other) noexcept {
+    constexpr Instance& operator=(const Instance& other) noexcept(std::is_nothrow_copy_assignable_v<T>) {
         assert(m_instance != nullptr);
         assert(other.m_instance != nullptr);
         *m_instance = *other.m_instance;
@@ -391,8 +326,8 @@ public:
     constexpr Instance(Args&&... args) : m_instance(std::make_shared<Heir>(std::forward<Args>(args)...)) {}
     constexpr Instance(std::shared_ptr<T> sp) : m_instance(sp) { assert(sp != nullptr); } // Constructor from shared_ptr
     ~Instance() = default;
-    constexpr Instance(const Instance& other) : m_instance(other.m_instance) { assert(m_instance != nullptr); }
-    constexpr Instance(Instance&& other) : m_instance(other.m_instance) { assert(m_instance != nullptr); } // same as copy constructor to avoid incorrect internal state of the moved-from object
+    constexpr Instance(const Instance& other) noexcept : m_instance(other.m_instance) { assert(m_instance != nullptr); }
+    constexpr Instance(Instance&& other) noexcept : m_instance(other.m_instance) { assert(m_instance != nullptr); } // same as copy constructor to avoid incorrect internal state of the moved-from object
 
     /**
      * @brief Move assignment operator for Instance objects.
@@ -458,7 +393,6 @@ public:
 private:
     std::unique_ptr<T> m_instance;
 };
-#endif
 
 /**
  * @brief A lightweight wrapper around a reference to an object.

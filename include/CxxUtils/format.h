@@ -4,6 +4,7 @@
 #include <utility>
 #include <stdexcept>
 #include <string_view>
+#include <type_traits>
 #include <cstdio>
 
 namespace CxxUtils {
@@ -85,21 +86,23 @@ public:
         return *this;
     }
 
-    template<typename... Args>
-    Format& append(Args&&... format) {
-        if constexpr (sizeof...(format) > 0) {
-            if constexpr (isFastStackBuffer<Storage>::value) {
-                m_buffer.append(std::forward<Args>(format)...);
-            } else { // std::string or another compatible storage
-                char buf[1024];
-                auto requiredSize = FormatHelpers::snprintf(buf, sizeof(buf), std::forward<Args>(format)...);
-                if (requiredSize < sizeof(buf)) {
-                    m_buffer += buf;
-                } else {
-                    char buf[requiredSize + 1];
-                    FormatHelpers::snprintf(buf, sizeof(buf), std::forward<Args>(format)...);
-                    m_buffer += buf;
-                }
+    constexpr Format& append() noexcept { return *this; }
+
+    template<typename FormatString, typename... Args>
+    Format& append(FormatString&& format, Args&&... args) {
+        if constexpr (std::is_same<typename std::remove_cv<typename std::remove_reference<FormatString>::type>::type, std::string>::value) {
+            return append(format.c_str(), std::forward<Args>(args)...);
+        } else if constexpr (isFastStackBuffer<Storage>::value) {
+            m_buffer.append(std::forward<FormatString>(format), std::forward<Args>(args)...);
+        } else { // std::string or another compatible storage
+            char buf[1024];
+            auto requiredSize = FormatHelpers::snprintf(buf, sizeof(buf), std::forward<FormatString>(format), std::forward<Args>(args)...);
+            if (requiredSize < sizeof(buf)) {
+                m_buffer += buf;
+            } else {
+                char buf[requiredSize + 1];
+                FormatHelpers::snprintf(buf, sizeof(buf), std::forward<FormatString>(format), std::forward<Args>(args)...);
+                m_buffer += buf;
             }
         }
         return *this;

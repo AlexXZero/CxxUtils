@@ -173,3 +173,15 @@ UTEST(TestFormatStdString)
     // Then:
     UTEST_ASSERT_EQUAL_STRING(expected.c_str(), format);
 }
+
+UTEST(TestFormatStdStringFormat)
+{
+    // Given:
+    constexpr auto expected = "Hello world! Hooray!";
+
+    // When: use std::string as formatted string (1st argument)
+    CxxUtils::Format<std::string> format("Hello %s!" + std::string(" Hooray!"), "world");
+
+    // Then:
+    UTEST_ASSERT_EQUAL_STRING(expected, format);
+}

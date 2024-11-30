@@ -6,7 +6,7 @@
 #include <cassert>
 #include <execinfo.h> // backtrace, backtrace_symbols
 #ifdef CXX_UTILS_USE_BACKTRACE_SYMBOLS
-#include <cxxabi.h> // abi::__cxa_demangle
+#include "demangle.h"
 #include <dlfcn.h> // dladdr
 #include <cstring> // strchr, strrchr
 #endif
@@ -116,20 +116,9 @@ public:
 
             auto backtraceSymbol = parseBacktraceSymbol(symbols[i]);
 
-            os << "    -> [0x" << stack.m_trace[i] << "]: " << backtraceSymbol.progName << "(";
-            if (backtraceSymbol.funcName) {
-                int status;
-                const char *demangled = abi::__cxa_demangle(backtraceSymbol.funcName, nullptr, nullptr, &status);
-                if (status == 0) {
-                    os << demangled;
-                    std::free((void*)demangled);
-                } else {
-                    os << backtraceSymbol.funcName;
-                }
-            } else {
-                os << "???";
-            }
-            os << ")\n";
+            os << "    -> [0x" << stack.m_trace[i] << "]: " << backtraceSymbol.progName << "("
+               << (backtraceSymbol.funcName ? (demangle(backtraceSymbol.funcName) ?: backtraceSymbol.funcName) : "???")
+               << ")\n";
 #endif
         }
         std::free(symbols);
@@ -148,13 +137,9 @@ public:
             } Dl_info;
             #endif
             Dl_info info;
-            int status;
             dladdr(stack.m_trace[i], &info);
-            if (!info.dli_saddr) continue;
-            const char *demangled = abi::__cxa_demangle(info.dli_sname, 0, 0, &status);
-            if (status != 0) demangled = info.dli_sname;
-            os << "    -> [0x" << info.dli_saddr << "]: " << demangled << "\n";
-            if (status == 0) std::free((void*)demangled);
+            os << "    -> [0x" << (info.dli_saddr ?: stack.m_trace[i]) << "]: "
+               << (info.dli_saddr ? (demangle(info.dli_sname) ?: info.dli_sname) : "???") << "\n";
         }
 #endif
 

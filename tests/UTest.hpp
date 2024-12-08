@@ -95,10 +95,10 @@
     UTEST_ASSERT_EQUAL(std::string_view(expected), std::string_view(actual))
 
 #define UTEST_ASSERT_GRATER(expected, actual) \
-    if ((actual) >= (expected)) UTEST_FAIL("%s >= %s", #actual, #expected)
+    if ((actual) <= (expected)) UTEST_FAIL("%s >= %s", #actual, #expected)
 
 #define UTEST_ASSERT_LESS(expected, actual) \
-    if ((actual) <= (expected)) UTEST_FAIL("%s <= %s", #actual, #expected)
+    if ((actual) >= (expected)) UTEST_FAIL("%s <= %s", #actual, #expected)
 
 #define UTEST_ASSERT_INT_WITHIN(delta, expected, actual) \
     if (std::abs((int)(actual) - (int)(expected)) > (delta)) UTEST_FAIL("%d != %d +/- %d", (int)(actual), (int)(expected), (int)(delta))

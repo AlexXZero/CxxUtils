@@ -14,6 +14,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
   - [Unicode Conversion](#unicode-conversion)
   - [Reversed Iteration](#reversed-iteration)
   - [Compression](#compression)
+  - [Virtual File System](#virtual-file-system)
   - [Logger](#logger)
   - [Custom Exception Handling](#custom-exception-handling)
   - [Enhanced Memory Management](#enhanced-memory-management)
@@ -29,6 +30,7 @@ CxxUtils is a lightweight C++ utility library designed to streamline common task
 - **Unicode Conversion**: Convert between UTF-8 and Unicode (wstring).
 - **Reversed Iteration**: Easily iterate over containers in reverse.
 - **Compression**: Compress and decompress data using zlib.
+- **Virtual File System**: Define user file systems, mount them, and open files seamlessly.
 - **Logger**: Lightweight debugging macros.
 - **Custom Exception Handling**: Enhanced exception handling with file and line tracking.
 - **Memory Management**: Improved smart pointers, including enhanced `WeakPtr`.
@@ -79,7 +81,7 @@ void myFunction(int, double) {}
 
 int main() {
     static_assert(CxxUtils::function_traits<decltype(myFunction)>::arity == 2, "Function should have 2 arguments.");
-    CxxUtils::Debug("Function has expected number of arguments.");
+    CxxUtils::LogDebug("Function has expected number of arguments.");
     return 0;
 }
 ```
@@ -148,6 +150,78 @@ lock.unlock();
 std::vector<uint8_t> data = { /* your data */ };
 auto compressed = CxxUtils::zlib::compress(data/*, Z_BEST_COMPRESSION*/);
 auto decompressed = CxxUtils::zlib::decompress(compressed/*, sizeof(data)*/);
+```
+
+### Virtual File System
+
+The Virtual File System (VFS) subsystem allows mounting custom file systems and accessing files as if they were part of the native filesystem. This abstraction supports various file types and locations, such as in-memory data or compressed archives.
+
+#### Components:
+- `vfs/istream.h`: Interface class for `CxxUtils::istream`, enabling custom input streams.
+- `vfs/streambuf.h`: Custom implementation of `std::streambuf` for reading data from `CxxUtils::istream`.
+- `vfs/ifstream.h`: A specialized input file stream that supports both virtual and native file systems. It extends `std::istream` and offers additional utilities.
+- `vfs/utils.h`: Utility classes such as `SharedStdStream`, `PartStream`, and `RamStream` for handling specialized stream sources.
+
+**Example:**
+```cpp
+#include <CxxUtils/vfs/vfs.h>
+#include <CxxUtils/vfs/ifstream.h>
+
+// Custom file system implementation for testing
+class CustomFileSystem final : public CxxUtils::iFileSystem {
+public:
+    CustomFileSystem(std::initializer_list<std::pair<std::string, std::string>> files) {
+        for (const auto& file : files) {
+            m_files[file.first] = file.second;
+        }
+    }
+
+    std::shared_ptr<CxxUtils::istream> open(const std::filesystem::path& path, std::ios::openmode mode) final {
+        auto it = m_files.find(path.string());
+        if (it != m_files.end()) {
+            return std::make_shared<CxxUtils::ifstream>(std::istringstream(it->second));
+        }
+
+        throw std::runtime_error("Fake file not found: " + path.string());
+    }
+
+    bool exists(const std::filesystem::path& path) const final {
+        return m_files.find(path.string()) != m_files.end();
+    }
+
+private:
+    std::unordered_map<std::string, std::string> m_files;
+};
+
+// Fake file data for testing
+static const std::initializer_list<std::pair<std::string, std::string>> testFiles = {
+    {"dir1/file", "Content of file in dir1"},
+    {"dir2/file1", "Content of file1 in dir2"},
+    {"dir2/file2", "Content of file2 in dir2"}
+};
+
+// Register a custom file system at the mount point "mnt/test"
+static CxxUtils::FileSystemRegistrar<CustomFileSystem> customFS("mnt/test", testFiles);
+
+int main() {
+    // Accessing files in the native filesystem
+    CxxUtils::ifstream nativeFile("hostdir/nativeFile.txt");
+
+    // Accessing files in the custom virtual file system
+    CxxUtils::ifstream virtualFile("mnt/test/dir2/file1", std::ios::bin);
+
+    // Reading from a file (STL-style usage)
+    std::array<char, 100> buffer {};
+    virtualFile.read(buffer.data(), buffer.size());
+
+    // Using custom read API
+    auto vectorBuffer = virtualFile.readVector<uint8_t>(50);
+
+    std::istream& ref = virtualFile; // CxxUtils::ifstream is derived from std::istream
+    ref.seekg(0, std::ios::beg);     // so you can use standard API as well with it
+
+    return 0;
+}
 ```
 
 ### Logger

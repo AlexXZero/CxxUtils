@@ -77,6 +77,7 @@
         "locale": "cpp",
         "cassert": "cpp",
         "csignal": "cpp",
-        "set": "cpp"
+        "set": "cpp",
+        "valarray": "cpp"
     }
 }

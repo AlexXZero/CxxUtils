@@ -214,32 +214,6 @@ private:
     std::vector<std::pair<std::filesystem::path, FileSystemVariant>> m_mounted;
 };
 
-/**
- * @brief Helper for static registration of file system.
- *
- * Automatically mount a file system when the program starts.
- *
- * Example usage:
- * @code
- * static FileSystemRegistrar<TarFS> tarFileSystemRegistrar("/tar", "archive.tar");
- * static FileSystemRegistrar<ZipFS> zipFileSystemRegistrar("/mnt/zip", "archive.zip");
- * @endcode
- */
-template<typename FileSystem>
-class FileSystemRegistrar {
-public:
-    template<typename... Args>
-    FileSystemRegistrar(const std::string& path, Args&&... args) {
-        vfs::mount(std::make_unique<FileSystem>(std::forward<Args...>(args...)), path);
-    }
-    ~FileSystemRegistrar() {
-        vfs::umount(m_path);
-    }
-
-private:
-    std::string m_path;
-};
-
 }
 
 #endif // CXX_UTILS_VFS_VFS_H

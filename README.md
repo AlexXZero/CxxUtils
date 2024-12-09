@@ -165,43 +165,12 @@ The Virtual File System (VFS) subsystem allows mounting custom file systems and 
 **Example:**
 ```cpp
 #include <CxxUtils/vfs/vfs.h>
+#include <CxxUtils/vfs/tarfs.h>
 #include <CxxUtils/vfs/ifstream.h>
+#include <CxxUtils/registrar.h>
 
-// Custom file system implementation for testing
-class CustomFileSystem final : public CxxUtils::iFileSystem {
-public:
-    CustomFileSystem(std::initializer_list<std::pair<std::string, std::string>> files) {
-        for (const auto& file : files) {
-            m_files[file.first] = file.second;
-        }
-    }
-
-    std::shared_ptr<CxxUtils::istream> open(const std::filesystem::path& path, std::ios::openmode mode) final {
-        auto it = m_files.find(path.string());
-        if (it != m_files.end()) {
-            return std::make_shared<CxxUtils::ifstream>(std::istringstream(it->second));
-        }
-
-        throw std::runtime_error("Fake file not found: " + path.string());
-    }
-
-    bool exists(const std::filesystem::path& path) const final {
-        return m_files.find(path.string()) != m_files.end();
-    }
-
-private:
-    std::unordered_map<std::string, std::string> m_files;
-};
-
-// Fake file data for testing
-static const std::initializer_list<std::pair<std::string, std::string>> testFiles = {
-    {"dir1/file", "Content of file in dir1"},
-    {"dir2/file1", "Content of file1 in dir2"},
-    {"dir2/file2", "Content of file2 in dir2"}
-};
-
-// Register a custom file system at the mount point "mnt/test"
-static CxxUtils::FileSystemRegistrar<CustomFileSystem> customFS("mnt/test", testFiles);
+// Register an tar archive as file system at the mount point "mnt/test"
+static CxxUtils::Registrar archiveFS([]{ CxxUtils::vfs::mount<CxxUtils::TarFS>("mnt/test", "archive.tar"); });
 
 int main() {
     // Accessing files in the native filesystem

@@ -1,6 +1,7 @@
 #include "UTest.hpp"
 #include <CxxUtils/vfs/vfs.h>
 #include <CxxUtils/vfs/ifstream.h>
+#include <CxxUtils/registrar.h>
 #include <unordered_map>
 #include <cstring> // std::strerror
 
@@ -30,10 +31,10 @@ private:
     std::unordered_map<std::string, std::string> m_files;
 };
 
-static const std::initializer_list<std::pair<std::string, std::string>> fakeStaticFiles {
-    {"fake/path", "Static FS Fake file content" }
-};
-static CxxUtils::FileSystemRegistrar<FakeFileSystem> staticMountPoint("/static/mount/point", fakeStaticFiles);
+static CxxUtils::Registrar staticMountPoint([]{
+    FakeFileSystem fs{ {"fake/path", "Static FS Fake file content"} };
+    CxxUtils::vfs::mount(std::move(fs), "/static/mount/point");
+});
 
 UTEST(MountFilesystem)
 {

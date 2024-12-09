@@ -11,10 +11,16 @@ static_assert(std::is_move_constructible_v<CxxUtils::streambuf>);
 static_assert(std::is_copy_assignable_v<CxxUtils::streambuf>);
 static_assert(std::is_move_assignable_v<CxxUtils::streambuf>);
 
-//static_assert(std::is_copy_constructible_v<CxxUtils::ifstream>);
+static_assert(std::is_copy_constructible_v<CxxUtils::ifstream>);
 static_assert(std::is_move_constructible_v<CxxUtils::ifstream>);
 //static_assert(std::is_copy_assignable_v<CxxUtils::ifstream>);
 //static_assert(std::is_move_assignable_v<CxxUtils::ifstream>);
+
+static_assert(std::is_constructible_v<CxxUtils::ifstream, const char*>); // from filename
+static_assert(std::is_constructible_v<CxxUtils::ifstream, std::string>); // from filename
+static_assert(!std::is_constructible_v<CxxUtils::ifstream, std::ifstream&>); // not from std::ifstream lvalue
+static_assert(std::is_constructible_v<CxxUtils::ifstream, std::ifstream&&>); // from std::ifstream rvalue
+static_assert(std::is_constructible_v<CxxUtils::ifstream, std::shared_ptr<CxxUtils::istream>>); // from another istream
 
 
 UTEST(ConstructFromIStream)
@@ -60,8 +66,10 @@ UTEST(CopyMoveConstructors)
     {
         std::istringstream ss("Hello, world!"); // temporary std::istream object
         CxxUtils::ifstream ifstream1(std::move(ss)); // temporary CxxUtils::ifstream object
-        auto ifstream2 = std::make_unique<CxxUtils::ifstream>(std::move(ifstream1)); // move
-        std::swap(ifstream, ifstream2);
+        CxxUtils::ifstream ifstream2(ifstream1); // copy
+        CxxUtils::ifstream ifstream3(std::move(ifstream2)); // move
+        auto ifstream4 = std::make_unique<CxxUtils::ifstream>(ifstream3); // copy
+        ifstream = std::make_unique<CxxUtils::ifstream>(std::move(*ifstream4)); // move
     }
 
     // Then:

@@ -65,10 +65,10 @@ public:
      * @tparam T The type of the input stream, which must be derived from `std::istream`.
      * @param istream An input stream instance to initialize the `ifstream`.
      */
-    template<typename T, typename = std::enable_if_t<std::is_base_of_v<std::istream, std::decay_t<T>>>>
+    template<typename T, typename = std::enable_if_t<std::is_base_of_v<std::istream, T>>>
     explicit ifstream(T&& istream)
             : ifstream(std::make_shared<SharedStdStream>(
-                       std::make_unique<std::decay_t<T>>(std::forward<T>(istream)))) {}
+                       std::make_unique<T>(std::forward<T>(istream)))) {}
 
     /**
      * @brief Move constructor.
@@ -77,6 +77,14 @@ public:
     ifstream(ifstream&& other)
             : std::istream(&m_buffer),
             m_stream(other.m_stream), m_buffer(std::move(other.m_buffer)) {}
+
+    /**
+     * @brief Copy constructor.
+     * @param other A const reference to the source `ifstream` object.
+     */
+    ifstream(const ifstream& other)
+            : std::ios(), std::istream(&m_buffer),
+            m_stream(other.m_stream), m_buffer(other.m_buffer) {}
 
     /**
      * @brief Default destructor.

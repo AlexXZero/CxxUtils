@@ -7,6 +7,7 @@
 #include <locale>
 #include <codecvt>
 #include <string_view>
+#include <cinttypes>
 
 #define UTEST_PRINT(fmt, ...) fprintf(stderr, "%s:%d: %s: " fmt "\n", __FILE__, __LINE__, __FUNCTION__, ##__VA_ARGS__)
 #define UTEST_FAIL(message, ...) do { UTEST_PRINT("Assertion failed: " message, ##__VA_ARGS__); throw UTest::TestFailException(); } while (0)
@@ -85,6 +86,15 @@
         double actual_ = (actual);                                          \
         if (std::abs(actual_ - expected_) > (epsilon))                      \
             UTEST_FAIL("%s != %s, Expected: %.6f, Actual: %.6f",            \
+                       #expected, #actual, expected_, actual_);             \
+    } while (0)
+
+#define UTEST_ASSERT_EQUAL_HEX(expected, actual)                            \
+    do {                                                                    \
+        uint64_t expected_ = (expected);                                    \
+        uint64_t actual_ = (actual);                                        \
+        if (actual_ != expected_)                                           \
+            UTEST_FAIL("%s != %s, Expected: 0x%" PRIx64 ", Actual: 0x%" PRIx64, \
                        #expected, #actual, expected_, actual_);             \
     } while (0)
 

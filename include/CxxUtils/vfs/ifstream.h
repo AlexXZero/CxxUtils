@@ -117,10 +117,13 @@ public:
      * @param size Number of bytes to read.
      */
     const ifstream& peek(void *buf, std::streamsize size) const {
-        std::istream* self = const_cast<ifstream*>(this);
-        if (auto offset = self->tellg(); offset > 0) {
-            self->read(static_cast<char*>(buf), size);
-            self->seekg(offset);
+        auto readBytes = pread(buf, size, tell());
+        if (readBytes < size) {
+            throw std::ios_base::failure(
+                "pread failed: read " + std::to_string(readBytes) +
+                " instead of " + std::to_string(size),
+                std::error_code(EIO, std::generic_category())
+            );
         }
         return *this;
     }
@@ -168,7 +171,7 @@ public:
      */
     template<typename T>
     T read() {
-        T buffer;
+        T buffer{};
         read(reinterpret_cast<char*>(&buffer), sizeof(buffer));
         return buffer;
     }
@@ -181,7 +184,7 @@ public:
      */
     template<typename T, std::size_t N>
     std::array<T, N> readArray() {
-        std::array<T, N> buffer;
+        std::array<T, N> buffer{};
         read(reinterpret_cast<char*>(buffer.data()), sizeof(T) * buffer.size());
         return buffer;
     }
@@ -206,7 +209,7 @@ public:
      */
     template<typename T>
     T peek() const {
-        T buffer;
+        T buffer{};
         peek(reinterpret_cast<char*>(&buffer), sizeof(buffer));
         return buffer;
     }
@@ -219,7 +222,7 @@ public:
      */
     template<typename T, std::size_t N>
     std::array<T, N> peekArray() const {
-        std::array<T, N> buffer;
+        std::array<T, N> buffer{};
         peek(reinterpret_cast<char*>(buffer.data()), sizeof(T) * buffer.size());
         return buffer;
     }

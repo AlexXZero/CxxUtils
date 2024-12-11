@@ -30,10 +30,7 @@ add_library(CxxUtils STATIC
 )
 
 # Specify the include directories for the library
-target_include_directories(CxxUtils
-    PUBLIC ${PROJECT_SOURCE_DIR}/include
-    PRIVATE ${PROJECT_SOURCE_DIR}/include/CxxUtils
-)
+target_include_directories(CxxUtils PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
 # Set linker options for targets that link against CxxUtils
 # The options specified here will be propagated to any target that links

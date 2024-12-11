@@ -1,5 +1,5 @@
 #include "UTest.hpp"
-#include <CxxUtils/vfs/bitstream.h>
+#include <CxxUtils/vfs/utils.h>
 #include <cstring> // std::strerror
 
 UTEST(ConstructFromIStream)
@@ -23,9 +23,9 @@ UTEST(ReadOrderLSB2MSB)
     CxxUtils::BitsStream bitsStream(ifstream);
 
     // When:
-    auto lsb = bitsStream.ReadBits(1);
-    (void)bitsStream.ReadBits(6); // skip intermidiate bits
-    auto msb = bitsStream.ReadBits(1);
+    auto lsb = bitsStream.readBits(1);
+    (void)bitsStream.readBits(6); // skip intermidiate bits
+    auto msb = bitsStream.readBits(1);
 
     // Then:
     UTEST_ASSERT_EQUAL(1u, lsb);
@@ -40,8 +40,8 @@ UTEST(ReadBitsSingleByte)
     CxxUtils::BitsStream bitsStream(ifstream);
 
     // When:
-    std::uint32_t firstBits = bitsStream.ReadBits(4);
-    std::uint32_t secondBits = bitsStream.ReadBits(4);
+    std::uint32_t firstBits = bitsStream.readBits(4);
+    std::uint32_t secondBits = bitsStream.readBits(4);
 
     // Then:
     UTEST_ASSERT_EQUAL_HEX(0xBu, firstBits); // 1011
@@ -56,8 +56,8 @@ UTEST(ReadBitsAcrossBytes)
     CxxUtils::BitsStream bitsStream(ifstream);
 
     // When:
-    std::uint32_t firstBits = bitsStream.ReadBits(12);
-    std::uint32_t remainingBits = bitsStream.ReadBits(4);
+    std::uint32_t firstBits = bitsStream.readBits(12);
+    std::uint32_t remainingBits = bitsStream.readBits(4);
 
     // Then:
     UTEST_ASSERT_EQUAL_HEX(0xABDu, firstBits); // 1101 1010 1011
@@ -72,7 +72,7 @@ UTEST(ReadLessThanAByte)
     CxxUtils::BitsStream bitsStream(ifstream);
 
     // When:
-    std::uint32_t bits = bitsStream.ReadBits(6);
+    std::uint32_t bits = bitsStream.readBits(6);
 
     // Then:
     UTEST_ASSERT_EQUAL_HEX(0x30u, bits); // 110000
@@ -86,7 +86,7 @@ UTEST(ReadBitsMultipleBytes)
     CxxUtils::BitsStream bitsStream(ifstream);
 
     // When: read 20 bits out of 24
-    std::uint32_t bits = bitsStream.ReadBits(20);
+    std::uint32_t bits = bitsStream.readBits(20);
 
     // Then:
     UTEST_ASSERT_EQUAL_HEX(0xABCDFu, bits); // 11111100110110101011
@@ -102,7 +102,7 @@ UTEST(ReadMoreThanAvailableBits)
 
     // When: attempt to read more bits than available
     try {
-        [[maybe_unused]] std::uint32_t bits = bitsStream.ReadBits(16);
+        [[maybe_unused]] std::uint32_t bits = bitsStream.readBits(16);
         UTEST_FAIL("Exception not thrown");
     }
 
@@ -121,7 +121,7 @@ UTEST(ReadZeroBits)
     CxxUtils::BitsStream bitsStream(ifstream);
 
     // When: read 0 bits
-    std::uint32_t bits = bitsStream.ReadBits(0);
+    std::uint32_t bits = bitsStream.readBits(0);
 
     // Then: reading 0 bits should return 0
     UTEST_ASSERT_EQUAL_HEX(0x0u, bits);
@@ -137,7 +137,7 @@ UTEST(ReadExceedsBitLimit)
 
     // When: attempt to read more than 32 bits
     try {
-        bitsStream.ReadBits(33);
+        bitsStream.readBits(33);
         UTEST_FAIL("Exception not thrown");
     }
 

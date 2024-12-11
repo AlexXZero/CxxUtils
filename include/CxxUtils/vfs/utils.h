@@ -1,66 +1,12 @@
 #ifndef CXX_UTILS_VFS_UTILS_H
 #define CXX_UTILS_VFS_UTILS_H
 
-#include "istream.h"
-#include <istream>
+#include "ifstream.h"
 #include <memory>
-#include <mutex>
 #include <cassert>
 #include <cstring> // std::memcpy
 
 namespace CxxUtils {
-
-/**
- * @class SharedStdStream
- * @brief A file reader that handles reading from native STL input streams.
- *
- * This class is derived from the `istream` interface and provides functionality
- * to read data from files using STL file streams. It handles size determination,
- * and data reading while throwing exceptions on errors.
- *
- * @note The instance of the class can be shared between a few its copies.
- */
-class SharedStdStream final : public istream {
-public:
-    // Constructor taking an std::unique_ptr<std::istream>
-    SharedStdStream(std::unique_ptr<std::istream> stream)
-            : p_impl(std::make_shared<Impl>(std::move(stream))) {}
-
-    std::streamsize pread(void* buf, std::streamsize count, std::streamoff offset) const final {
-        assert(buf != nullptr);
-        assert(count > 0);
-        assert(offset >= 0);
-
-        std::lock_guard<std::mutex> lock(p_impl->mutex);
-        auto& stream = *p_impl->stream;
-
-        // Seek to the desired position and read
-        stream.seekg(offset, std::ios::beg);
-        if (!stream.good()) {
-            return -1; // Indicate failure
-        }
-
-        stream.read(static_cast<char*>(buf), count);
-        return stream.gcount();
-    }
-
-    std::streamoff size() const noexcept final  {
-        return p_impl->size;
-    }
-
-private:
-    struct Impl {
-        std::unique_ptr<std::istream> stream;
-        std::streamoff size = 0;
-        std::mutex mutex;
-
-        Impl(std::unique_ptr<std::istream> stream)
-            : stream(std::move(stream))
-            , size(this->stream->seekg(0, std::ios::end).tellg()) {}
-    };
-
-    std::shared_ptr<Impl> p_impl;
-};
 
 /**
  * @class PartStream
@@ -71,6 +17,9 @@ private:
  */
 class PartStream final : public istream {
 public:
+    PartStream(const ifstream& stream, std::streamoff offset, std::streamoff size)
+            : PartStream(stream.shareUnderlineStream(), offset, size) {}
+
     PartStream(std::shared_ptr<istream> stream, std::streamoff offset, std::streamoff size)
             : m_stream(stream), m_offset(offset), m_size(size) {
         // Attempt to unwrap if `m_stream` is a `PartStream` (optimisation to avoid extra abstract layers)
@@ -83,20 +32,18 @@ public:
                 m_stream = partStream->m_stream;
                 continue; // Re-check the new `m_stream`
             }
-#if 0 // Including "ifstream.h" is required, but it introduces a recursive include dependency
             if (auto inputFileStream = std::dynamic_pointer_cast<ifstream>(m_stream)) {
                 // Flatten all `ifstream` layers
-                while (auto nestedStream = std::dynamic_pointer_cast<ifstream>(inputFileStream->underline_stream())) {
+                while (auto nestedStream = std::dynamic_pointer_cast<ifstream>(inputFileStream->shareUnderlineStream())) {
                     inputFileStream = nestedStream;
                 }
                 // Check if the base stream is another `PartStream`
-                if (auto partStream = std::dynamic_pointer_cast<PartStream>(inputFileStream->underline_stream())) {
+                if (auto partStream = std::dynamic_pointer_cast<PartStream>(inputFileStream->shareUnderlineStream())) {
                     m_offset += partStream->m_offset;
                     m_stream = partStream->m_stream;
                     continue; // Re-check the new `m_stream`
                 }
             }
-#endif
             break; // Exit if no further unwrapping is possible
         }
     }
@@ -168,6 +115,80 @@ public:
 private:
     const void* m_data; ///< Pointer to the memory buffer.
     std::streamsize m_size; ///< Size of the memory buffer in bytes.
+};
+
+/**
+ * @class BitsStream
+ * @brief A utility class for bit-level reading from a byte stream.
+ *
+ * The BitsStream class provides functionality to read an arbitrary number of bits
+ * from a standard input stream (e.g., std::ifstream). It is designed to allow bit-by-bit
+ * extraction while maintaining alignment with the underlying byte stream. The class
+ * does not take ownership of the stream, enabling continued use of the original
+ * stream for subsequent byte-level operations.
+ */
+class BitsStream {
+public:
+    /**
+     * @brief Constructs a BitsStream object.
+     *
+     * This constructor initializes the BitsStream with a reference to an input stream.
+     * The input stream must remain valid for the lifetime of the BitsStream instance.
+     *
+     * @param reader A reference to the input stream from which bits will be read.
+     */
+    constexpr BitsStream(ifstream& reader) noexcept
+            : m_reader(reader), m_lastByte(0), m_remainingBits(0) {}
+
+    /**
+     * @brief Reads a specified number of bits from the input stream.
+     *
+     * This method extracts the requested number of bits from the input stream.
+     * Bits are read from the least significant bit (LSB) to the most significant
+     * bit (MSB).
+     *
+     * If fewer than the requested number of bits are available in the current byte,
+     * the method reads additional bytes from the stream as needed. The remaining
+     * bits in a byte are tracked internally for subsequent read operations.
+     *
+     * @param count The number of bits to read (must be <= 32).
+     * @return The value of the read bits as a 32-bit unsigned integer.
+     * @throws std::ios_base::failure if the input stream encounters an error.
+     */
+    std::uint32_t readBits(std::uint8_t count) {
+        constexpr std::uint8_t cBitsPerByte = 8;
+        assert(count <= sizeof(std::uint32_t) * cBitsPerByte);
+
+        // Check and read a new byte if no bits are left
+        if (m_remainingBits == 0) {
+            m_lastByte = m_reader.read<std::uint8_t>();
+            m_remainingBits = cBitsPerByte;
+        }
+
+        // Read full bytes if possible
+        std::uint32_t result = 0;
+        while (count > m_remainingBits) {
+            result |= std::uint32_t(m_lastByte) << (count - m_remainingBits);
+            count -= m_remainingBits;
+            m_lastByte = m_reader.read<std::uint8_t>();
+            m_remainingBits = cBitsPerByte;
+        }
+
+        // Read the remaining bits from the current byte
+        if (count > 0) {
+            std::uint8_t mask = (1u << count) - 1u;
+            result |= m_lastByte & mask;
+            m_remainingBits -= count;
+            m_lastByte >>= count;
+        }
+
+        return result;
+    }
+
+private:
+    ifstream& m_reader;             ///< Reference to the input stream for byte-level reading.
+    std::uint8_t m_lastByte;        ///< The last byte read from the input stream.
+    std::uint8_t m_remainingBits;   ///< The number of unused bits remaining in the last byte.
 };
 
 }

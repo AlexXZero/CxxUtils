@@ -240,6 +240,14 @@ public:
         return buffer;
     }
 
+    /**
+     * @brief Returns a pointer to the used underlying input stream.
+     * @return std::shared_ptr<istream> Shared pointer to the input stream.
+     */
+    std::shared_ptr<istream> shareUnderlineStream() const noexcept {
+        return m_stream;
+    }
+
 private:
     std::shared_ptr<istream> m_stream; ///< The underlying file stream.
     streambuf m_buffer; ///< The stream buffer used by std::istream for managing file operations.

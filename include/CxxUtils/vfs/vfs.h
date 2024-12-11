@@ -2,16 +2,70 @@
 #define CXX_UTILS_VFS_VFS_H
 
 #include "istream.h"
-#include "utils.h"
 #include "../reversed.h"
 #include <filesystem>
 #include <algorithm>
 #include <variant>
 #include <fstream>
+#include <istream>
 #include <vector>
 #include <memory>
+#include <mutex>
+#include <cassert>
 
 namespace CxxUtils {
+
+/**
+ * @class SharedStdStream
+ * @brief A file reader that handles reading from native STL input streams.
+ *
+ * This class is derived from the `istream` interface and provides functionality
+ * to read data from files using STL file streams. It handles size determination,
+ * and data reading while throwing exceptions on errors.
+ *
+ * @note The instance of the class can be shared between a few its copies.
+ */
+class SharedStdStream final : public istream {
+public:
+    // Constructor taking an std::unique_ptr<std::istream>
+    SharedStdStream(std::unique_ptr<std::istream> stream)
+            : p_impl(std::make_shared<Impl>(std::move(stream))) {}
+
+    std::streamsize pread(void* buf, std::streamsize count, std::streamoff offset) const final {
+        assert(buf != nullptr);
+        assert(count > 0);
+        assert(offset >= 0);
+
+        std::lock_guard<std::mutex> lock(p_impl->mutex);
+        auto& stream = *p_impl->stream;
+
+        // Seek to the desired position and read
+        stream.seekg(offset, std::ios::beg);
+        if (!stream.good()) {
+            return -1; // Indicate failure
+        }
+
+        stream.read(static_cast<char*>(buf), count);
+        return stream.gcount();
+    }
+
+    std::streamoff size() const noexcept final  {
+        return p_impl->size;
+    }
+
+private:
+    struct Impl {
+        std::unique_ptr<std::istream> stream;
+        std::streamoff size = 0;
+        std::mutex mutex;
+
+        Impl(std::unique_ptr<std::istream> stream)
+            : stream(std::move(stream))
+            , size(this->stream->seekg(0, std::ios::end).tellg()) {}
+    };
+
+    std::shared_ptr<Impl> p_impl;
+};
 
 class iFileSystem {
 public:

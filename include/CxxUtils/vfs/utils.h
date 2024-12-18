@@ -53,7 +53,7 @@ public:
         assert(count > 0);
         assert(offset >= 0);
 
-        count = std::min(count, std::max<std::streamoff>(-1, m_size - offset));
+        count = std::min(count, std::max<std::streamoff>(-1, size() - offset));
         if (count <= 0) return -1;
 
         return m_stream->pread(buf, count, m_offset + offset);
@@ -103,7 +103,7 @@ public:
         assert(count > 0);
         assert(offset >= 0);
 
-        count = std::min(count, std::max<std::streamoff>(-1, m_size - offset));
+        count = std::min(count, std::max<std::streamoff>(-1, size() - offset));
         if (count <= 0) return -1;
 
         std::memcpy(buf, &static_cast<const std::uint8_t*>(m_data)[offset], count);

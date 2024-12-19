@@ -20,6 +20,11 @@ public:
     PartStream(const ifstream& stream, std::streamoff offset, std::streamoff size)
             : PartStream(stream.shareUnderlineStream(), offset, size) {}
 
+    PartStream(const PartStream& stream, std::streamoff offset, std::streamoff size)
+            : PartStream(stream.m_stream, stream.m_offset + offset, size) {
+        assert(offset + size <= stream.m_size);
+    }
+
     PartStream(std::shared_ptr<istream> stream, std::streamoff offset, std::streamoff size)
             : m_stream(stream), m_offset(offset), m_size(size) {
         // Attempt to unwrap if `m_stream` is a `PartStream` (optimisation to avoid extra abstract layers)

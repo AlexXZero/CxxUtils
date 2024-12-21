@@ -7,6 +7,7 @@
 #include <istream>
 #include "istream.h"
 #include "streambuf.h"
+#include "../endian.h"
 #include "vfs.h"
 
 namespace CxxUtils {
@@ -167,12 +168,16 @@ public:
     /**
      * @brief Reads a value of type T from the current offset and advances the offset.
      * @tparam T The type of value to read.
+     * @tparam Endian The endian format used for storing the value.
      * @return The value of type T read from the current offset.
      */
-    template<typename T>
+    template<typename T, CxxUtils::endian Endian = endian::native>
     T read() {
         T buffer{};
         read(reinterpret_cast<char*>(&buffer), sizeof(buffer));
+        if constexpr (Endian != endian::native) {
+            buffer = byteswap(buffer);
+        }
         return buffer;
     }
 
@@ -180,37 +185,53 @@ public:
      * @brief Reads an array of values of type T from the current offset.
      * @tparam T The type of values to read.
      * @tparam N The number of values to read.
+     * @tparam Endian The endian format used for storing the values.
      * @return An array of values of type T read from the current offset.
      */
-    template<typename T, std::size_t N>
+    template<typename T, std::size_t N, CxxUtils::endian Endian = endian::native>
     std::array<T, N> readArray() {
         std::array<T, N> buffer{};
         read(reinterpret_cast<char*>(buffer.data()), sizeof(T) * buffer.size());
+        if constexpr (Endian != endian::native) {
+            for (auto& value : buffer) {
+                value = byteswap(value);
+            }
+        }
         return buffer;
     }
 
     /**
      * @brief Reads a vector of values of type T from the current offset.
      * @tparam T The type of values to read.
+     * @tparam Endian The endian format used for storing the values.
      * @param size The number of values to read.
      * @return A vector of values of type T read from the current offset.
      */
-    template<typename T>
+    template<typename T, CxxUtils::endian Endian = endian::native>
     std::vector<T> readVector(std::size_t size) {
         std::vector<T> buffer(size);
         read(reinterpret_cast<char*>(buffer.data()), sizeof(T) * buffer.size());
+        if constexpr (Endian != endian::native) {
+            for (auto& value : buffer) {
+                value = byteswap(value);
+            }
+        }
         return buffer;
     }
 
     /**
      * @brief Peeks a value of type T from the current offset without advancing the offset.
      * @tparam T The type of value to peek.
+     * @tparam Endian The endian format used for storing the value.
      * @return The value of type T read from the current offset.
      */
-    template<typename T>
+    template<typename T, CxxUtils::endian Endian = endian::native>
     T peek() const {
         T buffer{};
         peek(reinterpret_cast<char*>(&buffer), sizeof(buffer));
+        if constexpr (Endian != endian::native) {
+            buffer = byteswap(buffer);
+        }
         return buffer;
     }
 
@@ -218,25 +239,37 @@ public:
      * @brief Peeks an array of values of type T from the current offset.
      * @tparam T The type of values to read.
      * @tparam N The number of values to read.
+     * @tparam Endian The endian format used for storing the values.
      * @return An array of values of type T read from the current offset.
      */
-    template<typename T, std::size_t N>
+    template<typename T, std::size_t N, CxxUtils::endian Endian = endian::native>
     std::array<T, N> peekArray() const {
         std::array<T, N> buffer{};
         peek(reinterpret_cast<char*>(buffer.data()), sizeof(T) * buffer.size());
+        if constexpr (Endian != endian::native) {
+            for (auto& value : buffer) {
+                value = byteswap(value);
+            }
+        }
         return buffer;
     }
 
     /**
      * @brief Peeks a vector of values of type T from the current offset.
      * @tparam T The type of values to read.
+     * @tparam Endian The endian format used for storing the values.
      * @param size The number of values to read.
      * @return A vector of values of type T read from the current offset.
      */
-    template<typename T>
+    template<typename T, CxxUtils::endian Endian = endian::native>
     std::vector<T> peekVector(std::size_t size) const {
         std::vector<T> buffer(size);
         peek(reinterpret_cast<char*>(buffer.data()), sizeof(T) * buffer.size());
+        if constexpr (Endian != endian::native) {
+            for (auto& value : buffer) {
+                value = byteswap(value);
+            }
+        }
         return buffer;
     }
 

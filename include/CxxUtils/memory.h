@@ -34,9 +34,10 @@ using SharedPtr = std::shared_ptr<T>;
 /**
  * @brief Alias for std::unique_ptr.
  * @tparam T Type of the pointed object.
+ * @tparam Deleter Type of the object deleter.
  */
-template<typename T>
-using UniquePtr = std::unique_ptr<T>;
+template<typename T, typename Deleter = std::default_delete<T>>
+using UniquePtr = std::unique_ptr<T, Deleter>;
 
 /**
  * @brief This class is a custom implementation of a weak pointer.
@@ -134,6 +135,146 @@ public:
 private:
     std::weak_ptr<T> m_wp;
 };
+
+/**
+ * @brief Wrapper class to ensure that a pointer is never null.
+ *
+ * This utility enforces non-null pointer semantics at runtime (via assert)
+ * and compile-time (disallowing nullptr construction/assignment).
+ *
+ * Inspired by the GSL's `not_null` utility.
+ *
+ * @tparam Pointer A pointer-like type (e.g., raw pointer, std::shared_ptr, std::unique_ptr).
+ */
+template<typename Pointer>
+class NotNull {
+public:
+    //static_assert(is_comparable_with_nullptr<Pointer>::value, "Pointer should be comparable with nullptr.");
+
+    /**
+     * @brief Constructs a NotNull from a convertible pointer-like object.
+     *
+     * Asserts at runtime that the pointer is not null.
+     *
+     * @tparam T Type of the incoming pointer-like object.
+     * @param value A pointer-like object that must not be null.
+     *
+     * @note Construction from nullptr or NotNull itself is disallowed.
+     */
+    template <typename T, typename = std::enable_if_t<
+                std::is_convertible<T, Pointer>::value
+             && !std::is_same<std::decay_t<T>, NotNull>::value
+             && !std::is_same<std::decay_t<T>, std::nullptr_t>::value>>
+    constexpr NotNull(T&& value) noexcept(std::is_nothrow_constructible<Pointer, T&&>::value)
+        : m_pointer(std::forward<T>(value)) { assert(m_pointer != nullptr); }
+
+    /**
+     * @brief Copy constructor from another NotNull of convertible type.
+     *
+     * @tparam T Underlying pointer type of the other NotNull.
+     * @param other Another NotNull object.
+     */
+    template <typename T, typename = std::enable_if_t<std::is_convertible<T, Pointer>::value>>
+    constexpr NotNull(const NotNull<T>& other) noexcept(noexcept(NotNull(other.underlying())))
+        : NotNull(other.underlying()) {}
+
+    /**
+     * @brief Default copy/move constructors and copy/move assignment operators.
+     */
+    NotNull(const NotNull& other) noexcept(std::is_nothrow_copy_constructible_v<Pointer>) = default;
+    NotNull& operator=(const NotNull& other) noexcept(std::is_nothrow_copy_assignable_v<Pointer>) = default;
+    NotNull(NotNull&& other) noexcept(std::is_nothrow_move_constructible_v<Pointer>) = default;
+    NotNull& operator=(NotNull&& other) noexcept(std::is_nothrow_move_assignable_v<Pointer>) = default;
+
+    /**
+     * @brief Accesses the underlying pointer.
+     *
+     * Useful when you need to access smart pointer features, e.g. use_count(), etc.
+     *
+     * @return A const reference to the internal pointer-like object.
+     */
+    [[nodiscard]] constexpr const Pointer& underlying() const noexcept { return m_pointer; }
+
+    /**
+     * @brief Returns raw pointer to the object managed by the pointer-like type.
+     *
+     * @return Raw pointer (e.g., T*) to the pointed-to object.
+     */
+    [[nodiscard]] constexpr auto get() const noexcept/*(std::is_pointer_v<Pointer> || noexcept(std::declval<const Pointer&>().get()))*/ {
+        if constexpr (std::is_pointer_v<Pointer>) {
+            return m_pointer;
+        } else {
+            return m_pointer.get();
+        }
+    }
+
+    /**
+     * @brief Implicit conversion to the underlying pointer.
+     */
+    constexpr operator Pointer() const noexcept { return underlying(); }
+
+    /**
+     * @brief Dereference operators.
+     *
+     * @return Reference to the pointed-to object.
+     */
+    constexpr decltype(auto) operator->() const noexcept(noexcept(get())) { return get(); }
+    constexpr decltype(auto) operator*() const noexcept(noexcept(*get())) { return *get(); }
+
+    /**
+     * @brief Deleted equality comparison with nullptr.
+     *
+     * Prevents redundant checks like `if (notNullPtr == nullptr)`.
+     */
+    bool operator==(std::nullptr_t) const = delete;
+    bool operator!=(std::nullptr_t) const = delete;
+    operator bool() const = delete;
+
+    /**
+     * @brief Equality comparisons with another pointer-like object.
+     *
+     * @param pointer Another pointer-like object.
+     */
+    template <class T, typename = std::enable_if_t<!std::is_same<std::nullptr_t, Pointer>::value>>
+    constexpr bool operator==(const T& pointer) const noexcept(noexcept(this->m_pointer == pointer)) { return m_pointer == pointer; }
+    template <class T, typename = std::enable_if_t<!std::is_same<std::nullptr_t, Pointer>::value>>
+    constexpr bool operator!=(const T& pointer) const noexcept(noexcept(this->m_pointer != pointer)) { return m_pointer != pointer; }
+
+    /**
+     * @brief Swaps the underlying pointer with another.
+     *
+     * @param other The other pointer to swap with.
+     */
+    template <class T>
+    constexpr void swap(T& other) noexcept(noexcept(std::swap(std::declval<Pointer&>(), std::declval<T&>()))) { std::swap(m_pointer, other); }
+    friend void swap(NotNull& a, NotNull& b) noexcept(noexcept(a.swap(b))) { a.swap(b); }
+
+    /**
+     * @brief Deleted constructor and assignment from nullptr.
+     *
+     * Disallows assignment with a null pointer constant.
+     */
+    NotNull(std::nullptr_t) = delete;
+    NotNull& operator=(std::nullptr_t) = delete;
+
+private:
+    Pointer m_pointer; ///< The wrapped, non-null pointer.
+};
+
+/**
+ * @brief Equality comparisons between a value and a NotNull pointer.
+ *
+ * @tparam T Type of the value.
+ * @tparam U Type of the pointer inside NotNull.
+ * @param lhs Left-hand side value.
+ * @param rhs Right-hand side NotNull object.
+ */
+template <class T, class U>
+constexpr auto operator==(const T& lhs, const NotNull<U>& rhs) noexcept(noexcept(lhs == rhs.underlying()))
+    -> decltype(lhs == rhs.underlying()) { return lhs == rhs.underlying(); }
+template <class T, class U>
+constexpr auto operator!=(const T& lhs, const NotNull<U>& rhs) noexcept(noexcept(lhs != rhs.underlying()))
+    -> decltype(lhs != rhs.underlying()) { return lhs != rhs.underlying(); }
 
 enum class StoragePolicy {
     HeapLess,

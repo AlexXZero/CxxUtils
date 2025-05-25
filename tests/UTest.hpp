@@ -2,6 +2,7 @@
 #define UTEST_HPP_INCLUDED
 
 #include <iostream>
+#include <memory>
 #include <vector>
 #include <tuple>
 #include <locale>
@@ -17,6 +18,12 @@
 
 #define UTEST_ASSERT_FALSE(actual) \
     if (actual) UTEST_FAIL("%s is not FALSE", #actual)
+
+#define UTEST_ASSERT_NULL(actual) \
+    if (actual) UTEST_FAIL("%s is not NULL", #actual)
+
+#define UTEST_ASSERT_NOT_NULL(actual) \
+    if (!(actual)) UTEST_FAIL("%s is NULL", #actual)
 
 #define UTEST_ASSERT_EQUAL(expected, actual)                                \
     do {                                                                    \
@@ -159,6 +166,20 @@ struct is_tuple : std::false_type {};
 template <typename... Ts>
 struct is_tuple<std::tuple<Ts...>> : std::true_type {};
 
+// Helper for shared_ptr types
+template <typename T>
+struct is_shared_ptr : std::false_type {};
+
+template <typename U>
+struct is_shared_ptr<std::shared_ptr<U>> : std::true_type {};
+
+// Helper for unique_ptr types
+template <typename T>
+struct is_unique_ptr : std::false_type {};
+
+template <typename U>
+struct is_unique_ptr<std::unique_ptr<U>> : std::true_type {};
+
 // Helper class for converting tested values to std::string
 template <typename T>
 std::string ToString(const T& value)
@@ -175,6 +196,14 @@ std::string ToString(const T& value)
         return std::to_string(static_cast<typename std::underlying_type<T>::type>(value));
     } else if constexpr (std::is_arithmetic<T>::value) {
         return std::to_string(value);
+    } else if constexpr (std::is_null_pointer<T>::value) {
+        return "(null)";
+    } else if constexpr (std::is_pointer<T>::value) {
+        return std::string("(pointer: ") + std::to_string(reinterpret_cast<std::uintptr_t>(value)) + ")";
+    } else if constexpr (is_shared_ptr<T>::value) {
+        return std::string("(shared_ptr: ") + (value ? ToString(value.get()) : std::string("null")) + ")";
+    } else if constexpr (is_unique_ptr<T>::value) {
+        return std::string("(unique_ptr: ") + (value ? ToString(value.get()) : std::string("null")) + ")";
     } else if constexpr (std::is_convertible<T, std::string_view>::value) {
         return std::string(value);
     } else if constexpr (is_iterable<T>::value) {

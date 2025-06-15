@@ -1,6 +1,7 @@
 #ifndef CXX_UTILS_OBSERVER_H
 #define CXX_UTILS_OBSERVER_H
 
+#include "function_traits.h"
 #include <functional>
 #include <memory>
 
@@ -106,9 +107,7 @@ public:
     template<auto Method, typename... Args>
     void notify(const Args&... args) const {
         static_assert(std::is_member_function_pointer<decltype(Method)>::value, "Method must be a member function pointer");
-
-        //TODO: using ClassType = typename get_class_type<decltype(Method)>::type;
-        //static_assert(std::is_base_of<ClassType, Observer>::value, "Method must belong to the interface Observer");
+        static_assert(std::is_base_of<class_type<Method>, Observer>::value, "Method must belong to the interface Observer");
 
         // Note: const_cast is used here because this method logically behaves as const,
         // but must mutate m_observers to remove expired observers.

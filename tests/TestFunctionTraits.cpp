@@ -86,3 +86,15 @@ UTEST(TestFunctionArgumentsMatch)
     UTEST_ASSERT_FALSE(IsPrototypeMatch(VoidFunctionWithIntArgument, VoidFunctionWithTwoArguments));
     UTEST_ASSERT_FALSE(IsPrototypeMatch(IntFunctionWithDoubleArgument, IntFunctionWithTwoArguments));
 }
+
+UTEST(TestClassType)
+{
+    // Given:
+    struct A { void Method(); };
+    struct B { void Method(); };
+
+    // Then:
+    static_assert(std::is_same_v<CxxUtils::class_type<&A::Method>, A>);
+    static_assert(std::is_same_v<CxxUtils::member_function_traits<decltype(&B::Method)>::class_type, B>);
+    static_assert(!std::is_same_v<CxxUtils::member_function_traits<decltype(&A::Method)>::class_type, B>);
+}

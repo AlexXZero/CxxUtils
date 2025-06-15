@@ -6,6 +6,8 @@
 
 namespace CxxUtils {
 
+//=== function traits ===/
+
 #define CXX_UTILS_FUNCTION_TRAITS_FIELDS                                \
     static inline constexpr std::size_t arity = sizeof...(Args);        \
     using return_type = ReturnType;                                     \
@@ -50,10 +52,45 @@ using first_argument_t = function_argument_t<Func, 0>;
 template<typename Func>
 using return_t = typename function_traits<Func>::return_type;
 
+//=== class type traits ===/
+
+template<typename T>
+struct member_function_traits;
+
+// non-const, non-noexcept
+template<typename Ret, typename Class, typename... Args>
+struct member_function_traits<Ret (Class::*)(Args...)> {
+    using class_type = Class;
+};
+
+// const-qualified
+template<typename Ret, typename Class, typename... Args>
+struct member_function_traits<Ret (Class::*)(Args...) const> {
+    using class_type = Class;
+};
+
+// noexcept-qualified
+template<typename Ret, typename Class, typename... Args>
+struct member_function_traits<Ret (Class::*)(Args...) noexcept> {
+    using class_type = Class;
+};
+
+// const + noexcept
+template<typename Ret, typename Class, typename... Args>
+struct member_function_traits<Ret (Class::*)(Args...) const noexcept> {
+    using class_type = Class;
+};
+
+template<auto Method>
+using class_type = typename member_function_traits<decltype(Method)>::class_type;
+
+//=== always false traits ===/
 
 // See https://stackoverflow.com/questions/57787666/is-it-possible-to-implement-always-false-in-the-c-standard-library
 template<typename...>
 inline constexpr bool always_false_v = false;
+
+//=== tuple traits ===/
 
 #if 0 // unused
 // Extracts the first type from the tuple

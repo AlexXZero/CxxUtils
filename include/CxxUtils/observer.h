@@ -9,22 +9,22 @@ namespace CxxUtils {
 /**
  * @brief Type definition for an observer token used to automatically manage observer's lifetimes.
  */
-struct [[nodiscard]] ObserverToken { std::shared_ptr<void> m_data; };
+using ObserverToken = std::shared_ptr<void>;
 
 /**
  * @brief A class that manages a collection of observers.
  *
- * This class provides functionality to add, remove, and invoke a collection of observer handlers.
+ * This class provides functionality to add, remove, and notify a collection of observer handlers.
  * @tparam Handler The type of the observer handler.
  */
 template<typename Handler>
-class Observers {
+class ObserverList final {
 public:
     /**
-     * @brief Default constructor and destructor for the Observers class.
+     * @brief Default constructor and destructor for the ObserverList class.
      */
-    Observers() = default;
-    ~Observers() = default;
+    ObserverList() = default;
+    ~ObserverList() = default;
 
     /**
      * @brief Add an observer handler.
@@ -33,66 +33,76 @@ public:
      * @param handler The handler to be added as an observer.
      * @return An observer token that can be used to remove the handler.
      */
-    ObserverToken Set(Handler&& handler) {
+    [[nodiscard]] ObserverToken set(Handler&& handler) {
         auto handler_sp = std::make_shared<Handler>(std::forward<Handler>(handler));
         m_handlers.emplace_back(handler_sp);
-        return { handler_sp };
+        return handler_sp;
     }
 
     /**
-     * @brief Invoke all observer handlers with given arguments.
+     * @brief Notify all non-expired observer handlers with given arguments.
      *
-     * Invokes all non-expired observer handlers with the provided arguments.
      * @tparam Args The types of arguments to be passed to the observer handlers.
      * @param args The arguments to be passed to the observer handlers.
      * @note All expired handlers will be removed.
      */
     template<typename... Args>
-    void Invoke(Args... args) /*const*/ { // method assumed to be const, but it can not be const due to its mutability (it removes expired handlers)
-#if 1 // simple and clean version
-        for (auto it = m_handlers.begin(); it != m_handlers.end();) {
-            if (auto handler_sp = it->lock()) { // Invoke non-expired handlers
+    void notify(const Args&... args) const {
+        static_assert(std::is_invocable_v<Handler, Args...>, "Handler must be callable with provided arguments");
+
+        // Note: const_cast is used here because this method logically behaves as const,
+        // but must mutate m_handlers to remove expired observers.
+        auto& handlers = const_cast<std::vector<std::weak_ptr<Handler>>&>(m_handlers);
+
+        for (std::size_t i = 0u; i < handlers.size(); ) {
+            if (auto handler_sp = handlers[i].lock()) {
+                // Note: std::forward is intentionally not used — forwarding r-values would move
+                //       them into the first handler, leaving them in an invalid state for
+                //       subsequent handlers (undefined behavior).
                 (*handler_sp)(args...);
-                ++it;
-            } else { // Handler has expired, erase it
-                it = m_handlers.erase(it);
+                ++i;
+            } else { // Handler has expired, swap it with last one and pop back (no order guarantee)
+                handlers[i] = std::move(handlers.back());
+                handlers.pop_back();
+                // don't increment i, since swapped element at i is new and must be checked
             }
         }
-#else // optimized version (erase is called only once at the end).
-        auto isHandlerExpired = [&](const std::weak_ptr<Handler>& handler_wp) {
-            if (auto handler_sp = handler_wp.lock()) {
-                (*handler_sp)(args...);
-                return false;
-            }
-
-            return true; // wp is expired
-        };
-
-        auto& handlers = const_cast<std::vector<std::weak_ptr<Handler>>&>(m_handlers);
-#if __cplusplus >= 202002L // `std::erase_if` support
-        std::erase_if(m_handlers, isHandlerExpired);
-#else // Use erase-remove idiom
-        m_handlers.erase(std::remove_if(m_handlers.begin(), m_handlers.end(), isHandlerExpired), m_handlers.end());
-#endif
-#endif
     }
 
     /**
      * @brief Get the current number of registered observer handlers.
      *
-     * Returns the count of observer handlers currently registered with the Observers instance.
-     * This count includes both active and expired handlers, as they are still tracked.
+     * Returns the count of active observer handlers currently registered with the ObserverList instance.
      *
      * @return The number of registered observer handlers.
      */
-    std::size_t Count() const {
-        return m_handlers.size();
+    [[nodiscard]] std::size_t count() const {
+        return std::count_if(m_handlers.begin(), m_handlers.end(), [](const std::weak_ptr<Handler>& h) { return !h.expired(); });
     }
+
+    /**
+     * @brief Fast check for any registered observer entries.
+     *
+     * Returns true if any entries are present, including expired ones.
+     * Does not remove expired handlers. Use for performance-sensitive checks.
+     * Use `count()` if you need accurate, cleaned-up status.
+     *
+     * @return @c true if any entries exist; @c false otherwise.
+     */
+    [[nodiscard]] bool hasEntries() const {
+        return !m_handlers.empty();
+    }
+
+    // Backward compatibility methods
+    [[nodiscard, deprecated]] ObserverToken Set(Handler&& handler) { return set(std::forward<Handler>(handler)); }
+    template<typename... Args> [[deprecated]] void Invoke(Args&&... args) const { notify(std::forward<Args>(args)...); }
+    [[nodiscard, deprecated]] std::size_t Count() const { return count(); }
 
 private:
     std::vector<std::weak_ptr<Handler>> m_handlers; /**< A collection of observer handlers. */
     // TODO: mutable std::mutex m_mutex; // Consider adding mutex for thread safety if needed.
 };
+template<typename Handler> using Observers [[deprecated]] = ObserverList<Handler>;
 
 }
 

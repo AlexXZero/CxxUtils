@@ -1,6 +1,13 @@
 #include "UTest.hpp"
 #include <CxxUtils/observer.h>
 
+#include "fff.h"
+
+DEFINE_FFF_GLOBALS
+
+FAKE_VOID_FUNC(TestFunc);
+
+
 UTEST(Observers_DefaultConstructor)
 {
     // Given:
@@ -106,6 +113,21 @@ UTEST(Observers_PostInvoking)
     // Then: Non observers are triggered after going out of scope
     UTEST_ASSERT_EQUAL(6, resultA);
     UTEST_ASSERT_EQUAL(7, resultB);
+}
+
+UTEST(Observers_FunctionPointers)
+{
+    // Given:
+    RESET_FAKE(TestFunc);
+    CxxUtils::ObserverList<void(*)()> observers;
+
+    // When:
+    CxxUtils::ObserverToken tokenA = observers.set(&TestFunc); // function pointer
+    CxxUtils::ObserverToken tokenB = observers.set(TestFunc); // function reference
+    observers.notify();
+
+    // Then:
+    UTEST_ASSERT_EQUAL(2u, TestFunc_fake.call_count);
 }
 
 UTEST(Observers_MultipleNotifyCalls)
@@ -255,4 +277,43 @@ UTEST(Observers_TokenReassignment)
     // Then: Only the second one remains and notified
     UTEST_ASSERT_EQUAL(0, counterA);
     UTEST_ASSERT_EQUAL(1, counterB);
+}
+
+UTEST(Observers_ObserverClass)
+{
+    // Given:
+    class iObserver {
+    public:
+        virtual ~iObserver() = default;
+        virtual void observe(int value) = 0;
+    };
+    class Observer : public iObserver {
+    public:
+        Observer() = default;
+        ~Observer() final = default;
+        unsigned counter() const { return m_counter; }
+
+    private:
+        Observer(const Observer&) = delete;
+        Observer(Observer&&) = delete;
+        Observer& operator=(const Observer&) = delete;
+        Observer& operator=(Observer&&) = delete;
+
+        void observe(int value) final {
+            m_counter += value;
+        }
+
+    private:
+        unsigned m_counter = 0;
+    };
+    Observer observer;
+    CxxUtils::ObserverList<Observer> observers;
+
+    // When:
+    auto token = observers.set(observer);
+    observers.notify<&iObserver::observe>(5);
+    observers.notify<&iObserver::observe>(3);
+
+    // Then:
+    UTEST_ASSERT_EQUAL(8u, observer.counter());
 }

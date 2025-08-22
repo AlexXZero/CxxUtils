@@ -231,16 +231,6 @@ public:
     operator bool() const = delete;
 
     /**
-     * @brief Equality comparisons with another pointer-like object.
-     *
-     * @param pointer Another pointer-like object.
-     */
-    template <class T, typename = std::enable_if_t<!std::is_same<std::nullptr_t, Pointer>::value>>
-    constexpr bool operator==(const T& pointer) const noexcept(noexcept(this->m_pointer == pointer)) { return m_pointer == pointer; }
-    template <class T, typename = std::enable_if_t<!std::is_same<std::nullptr_t, Pointer>::value>>
-    constexpr bool operator!=(const T& pointer) const noexcept(noexcept(this->m_pointer != pointer)) { return m_pointer != pointer; }
-
-    /**
      * @brief Swaps the underlying pointer with another.
      *
      * @param other The other pointer to swap with.
@@ -262,12 +252,20 @@ private:
 };
 
 /**
- * @brief Equality comparisons between a value and a NotNull pointer.
+ * @brief Equality comparison operators for NotNull objects.
  *
- * @tparam T Type of the value.
- * @tparam U Type of the pointer inside NotNull.
- * @param lhs Left-hand side value.
- * @param rhs Right-hand side NotNull object.
+ * These operators provide symmetric comparison between NotNull objects and other types,
+ * as well as between two NotNull objects. All comparisons delegate to the underlying
+ * pointer comparison operators.
+ *
+ * @tparam T Type of the left-hand side operand
+ * @tparam U Type of the right-hand side operand
+ * @param lhs Left-hand side operand (any comparable type or NotNull)
+ * @param rhs Right-hand side NotNull object or comparable type
+ * @return bool Result of the comparison between the underlying values
+ * @note These operators handle all combinations: T == NotNull<U>, NotNull<T> == U,
+ *       and NotNull<T> == NotNull<U>. The same applies to != operator.
+ * @note Comparison with nullptr is explicitly deleted to prevent accidental null checks.
  */
 template <class T, class U>
 constexpr auto operator==(const T& lhs, const NotNull<U>& rhs) noexcept(noexcept(lhs == rhs.underlying()))
@@ -275,6 +273,18 @@ constexpr auto operator==(const T& lhs, const NotNull<U>& rhs) noexcept(noexcept
 template <class T, class U>
 constexpr auto operator!=(const T& lhs, const NotNull<U>& rhs) noexcept(noexcept(lhs != rhs.underlying()))
     -> decltype(lhs != rhs.underlying()) { return lhs != rhs.underlying(); }
+template <class T, class U>
+constexpr auto operator==(const NotNull<T>& lhs, const U& rhs) noexcept(noexcept(lhs.underlying() == rhs))
+    -> decltype(lhs.underlying() == rhs) { return lhs.underlying() == rhs; }
+template <class T, class U>
+constexpr auto operator!=(const NotNull<T>& lhs, const U& rhs) noexcept(noexcept(lhs.underlying() != rhs))
+    -> decltype(lhs.underlying() != rhs) { return lhs.underlying() != rhs; }
+template <class T, class U>
+constexpr auto operator==(const NotNull<T>& lhs, const NotNull<U>& rhs) noexcept(noexcept(lhs.underlying() == rhs.underlying()))
+    -> decltype(lhs.underlying() == rhs.underlying()) { return lhs.underlying() == rhs.underlying(); }
+template <class T, class U>
+constexpr auto operator!=(const NotNull<T>& lhs, const NotNull<U>& rhs) noexcept(noexcept(lhs.underlying() != rhs.underlying()))
+    -> decltype(lhs.underlying() != rhs.underlying()) { return lhs.underlying() != rhs.underlying(); }
 
 enum class StoragePolicy {
     HeapLess,

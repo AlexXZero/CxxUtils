@@ -36,3 +36,15 @@ UTEST(TestUtf8String2WideStringConversion)
     // Then:
     UTEST_ASSERT_EQUAL(L"UTF-8 строка с кирилией", wideString);
 }
+
+UTEST(TestUtf8StringLength)
+{
+    // Given:
+    const std::string cTestString = "UTF-8 строка с кирилией";
+
+    // When:
+    const auto length = CxxUtils::utf8length(cTestString);
+
+    // Then:
+    UTEST_ASSERT_EQUAL(std::wstring(L"UTF-8 строка с кирилией").size(), length);
+}

@@ -4,6 +4,7 @@
 #include "format.h"
 #include <iostream>
 #include <cassert>
+#include <ctime>
 
 // TODO: add ability to print logging into custom output stream (i.e. not only std::cerr)
 

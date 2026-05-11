@@ -201,9 +201,16 @@ nlohmann::json parse(InputType&& input,
                      bool allowExceptions = true)
 {
     try {
-        auto buffer = detail::toBuffer(std::forward<InputType>(input));
-        JsonParser<Dialect> parser(std::string_view(buffer), sourcePath);
-        return parser.template parseDocument<nlohmann::json>();
+        if constexpr (std::is_same_v<std::decay_t<InputType>, std::filesystem::path>) {
+            std::filesystem::path source = sourcePath.empty()? input : sourcePath;
+            auto buffer = detail::toBuffer(std::forward<InputType>(input));
+            JsonParser<Dialect> parser(std::string_view(buffer), source);
+            return parser.template parseDocument<nlohmann::json>();
+        } else {
+            auto buffer = detail::toBuffer(std::forward<InputType>(input));
+            JsonParser<Dialect> parser(std::string_view(buffer), sourcePath);
+            return parser.template parseDocument<nlohmann::json>();
+        }
     } catch (...) {
         if (allowExceptions) {
             throw; // Re-throw the original parse error

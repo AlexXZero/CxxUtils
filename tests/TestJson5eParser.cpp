@@ -828,3 +828,29 @@ UTEST(JsonParser_ImportEmptyArray)
     // Then:
     UTEST_ASSERT_EQUAL(expected.dump(), result.dump());
 }
+
+UTEST(JsonParser_ImportInObject)
+{
+    // Given:
+    TempJsonFile importedFile("import_object.json", R"({"a": "b", "c": "d"})");
+
+    std::string json = R"({
+        "a": "a",
+        @import import_object.json,
+        "e": "f"
+    })";
+
+    JsonParser parser(json);
+    auto expected = nlohmann::json::parse(R"({
+        "a": "a",
+        "a": "b",
+        "c": "d",
+        "e": "f"
+    })");
+
+    // When:
+    auto result = parser.parseDocument<nlohmann::json>();
+
+    // Then:
+    UTEST_ASSERT_EQUAL(expected.dump(), result.dump());
+}

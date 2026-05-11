@@ -179,7 +179,7 @@ private:
 
                 object[key] = parseValue_<JsonType>();
             } else if (token.kind == TokenType::Import) {
-                object += resolveImport_<JsonType>(std::get<std::string>(token.value));
+                object.update(resolveImport_<JsonType>(std::get<std::string>(token.value)));
             } else {
                 throw error_("Object keys must be strings");
             }

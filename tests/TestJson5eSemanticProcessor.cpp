@@ -222,6 +222,90 @@ UTEST(SemanticProcessor_UnquotedIdentifier)
     }
 }
 
+UTEST(SemanticProcessor_TripleQuotedValue)
+{
+    // Given:
+    std::string json = R"({
+        text: """ "text" """
+    })";
+
+    SemanticProcessor parser(json);
+
+    const std::vector<SemanticProcessor::Token> expected = {
+        {SemanticProcessor::Token::Kind::ObjectBegin},
+
+        {SemanticProcessor::Token::Kind::String, "text"},
+        {SemanticProcessor::Token::Kind::Colon},
+        {SemanticProcessor::Token::Kind::String, " \"text\" "},
+
+        {SemanticProcessor::Token::Kind::ObjectEnd},
+        {SemanticProcessor::Token::Kind::EndOfFile},
+    };
+
+    std::vector<SemanticProcessor::Token> tokens;
+    do {
+        tokens.emplace_back(parser.nextToken());
+    } while (tokens.back().kind != SemanticProcessor::Token::Kind::EndOfFile);
+
+    UTEST_ASSERT_EQUAL(expected.size(), tokens.size());
+    for (auto i = 0u; i < expected.size(); i++) {
+        UTEST_ASSERT_EQUAL(expected[i].kind, tokens[i].kind);
+        std::visit([&](auto&& arg) {
+            using T = std::decay_t<decltype(arg)>;
+            if constexpr (std::is_same_v<T, std::string>)
+                UTEST_ASSERT_EQUAL_STRING(std::get<std::string>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, intmax_t>)
+                UTEST_ASSERT_EQUAL(std::get<intmax_t>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, long double>)
+                UTEST_ASSERT_EQUAL(std::get<long double>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, bool>)
+                UTEST_ASSERT_EQUAL(std::get<bool>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, std::nullptr_t>)
+                UTEST_ASSERT_EQUAL(std::get<std::nullptr_t>(expected[i].value), arg);
+            else
+                UTEST_FAIL("non-exhaustive visitor!");
+        }, tokens[i].value);
+    }
+}
+
+UTEST(SemanticProcessor_EmptyTripleQuotedText)
+{
+    // Given:
+    std::string json = R"("""""")";
+
+    SemanticProcessor parser(json);
+
+    const std::vector<SemanticProcessor::Token> expected = {
+        {SemanticProcessor::Token::Kind::String, ""},
+        {SemanticProcessor::Token::Kind::EndOfFile},
+    };
+
+    std::vector<SemanticProcessor::Token> tokens;
+    do {
+        tokens.emplace_back(parser.nextToken());
+    } while (tokens.back().kind != SemanticProcessor::Token::Kind::EndOfFile);
+
+    UTEST_ASSERT_EQUAL(expected.size(), tokens.size());
+    for (auto i = 0u; i < expected.size(); i++) {
+        UTEST_ASSERT_EQUAL(expected[i].kind, tokens[i].kind);
+        std::visit([&](auto&& arg) {
+            using T = std::decay_t<decltype(arg)>;
+            if constexpr (std::is_same_v<T, std::string>)
+                UTEST_ASSERT_EQUAL_STRING(std::get<std::string>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, intmax_t>)
+                UTEST_ASSERT_EQUAL(std::get<intmax_t>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, long double>)
+                UTEST_ASSERT_EQUAL(std::get<long double>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, bool>)
+                UTEST_ASSERT_EQUAL(std::get<bool>(expected[i].value), arg);
+            else if constexpr (std::is_same_v<T, std::nullptr_t>)
+                UTEST_ASSERT_EQUAL(std::get<std::nullptr_t>(expected[i].value), arg);
+            else
+                UTEST_FAIL("non-exhaustive visitor!");
+        }, tokens[i].value);
+    }
+}
+
 UTEST(SemanticProcessor_NumberFormats)
 {
     // Given:

@@ -346,6 +346,7 @@ Becomes:
 ```json5
 "double quoted"
 'single quoted'
+""" "triple quoted text" """
 ```
 
 ### Features

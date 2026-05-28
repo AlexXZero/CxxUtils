@@ -343,6 +343,13 @@ private: // Other methods
         assert(string.size() >= 2);
         assert(string.front() == string.back());
         assert(string.front() == '\'' || string.front() == '\"');
+        if constexpr (Dialect::allowTripleQuotes) {
+            const auto len = string.length();
+            if (len >= 6 && string[1] == string[0] && string[2] == string[1]
+                    && string[len - 2] == string[len - 1] && string[len - 3] == string[len - 2]) {
+                return resolveEscapedString_(string.substr(3u, len - 6u));
+            }
+        }
         return resolveEscapedString_(string.substr(1u, string.length() - 2u));
     }
 

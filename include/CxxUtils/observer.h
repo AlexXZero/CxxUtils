@@ -3,6 +3,7 @@
 
 #include "function_traits.h"
 #include <functional>
+#include <algorithm>
 #include <memory>
 
 namespace CxxUtils {

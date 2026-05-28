@@ -250,6 +250,69 @@ UTEST(Json5eTokenizer_SingleQuotedStrings)
     }
 }
 
+UTEST(Json5eTokenizer_TripleQuotedText)
+{
+    using Tokenizer = CxxUtils::json5e::Json5eTokenizer;
+
+    // Given:
+    std::string json = R"({
+        'lua': """ "text" """,
+        'value': 42
+    })";
+    Tokenizer parser(json);
+    const std::vector<Tokenizer::Token> expected = {
+        {Tokenizer::Token::Kind::Delimiter, "{"},
+        {Tokenizer::Token::Kind::String, "'lua'"},
+        {Tokenizer::Token::Kind::Delimiter, ":"},
+        {Tokenizer::Token::Kind::String, "\"\"\" \"text\" \"\"\""},
+        {Tokenizer::Token::Kind::Delimiter, ","},
+        {Tokenizer::Token::Kind::String, "'value'"},
+        {Tokenizer::Token::Kind::Delimiter, ":"},
+        {Tokenizer::Token::Kind::Literal, "42\n    "},
+        {Tokenizer::Token::Kind::Delimiter, "}"},
+        {Tokenizer::Token::Kind::EndOfFile, ""},
+    };
+
+    // When:
+    std::vector<Tokenizer::Token> tokens;
+    do {
+        tokens.emplace_back(parser.nextToken());
+    } while (tokens.back().kind != Tokenizer::Token::Kind::EndOfFile);
+
+    // Then:
+    UTEST_ASSERT_EQUAL(expected.size(), tokens.size());
+    for (auto i = 0u; i < expected.size(); i++) {
+        UTEST_ASSERT_EQUAL(expected[i].kind, tokens[i].kind);
+        UTEST_ASSERT_EQUAL_STRING(expected[i].value, tokens[i].value);
+    }
+}
+
+UTEST(Json5eTokenizer_EmptyTripleQuotedText)
+{
+    using Tokenizer = CxxUtils::json5e::Json5eTokenizer;
+
+    // Given:
+    std::string json = R"("""""")";
+    Tokenizer parser(json);
+    const std::vector<Tokenizer::Token> expected = {
+        {Tokenizer::Token::Kind::String, "\"\"\"\"\"\""},
+        {Tokenizer::Token::Kind::EndOfFile, ""},
+    };
+
+    // When:
+    std::vector<Tokenizer::Token> tokens;
+    do {
+        tokens.emplace_back(parser.nextToken());
+    } while (tokens.back().kind != Tokenizer::Token::Kind::EndOfFile);
+
+    // Then:
+    UTEST_ASSERT_EQUAL(expected.size(), tokens.size());
+    for (auto i = 0u; i < expected.size(); i++) {
+        UTEST_ASSERT_EQUAL(expected[i].kind, tokens[i].kind);
+        UTEST_ASSERT_EQUAL_STRING(expected[i].value, tokens[i].value);
+    }
+}
+
 // Test escaped characters in strings
 UTEST(Json5eTokenizer_EscapedStrings)
 {

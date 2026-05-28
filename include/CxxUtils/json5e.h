@@ -12,7 +12,7 @@
  * - Trailing Commas: Allowed in objects and arrays
  * - Unquoted Identifiers: Both keys and simple values can be unquoted,
  *   (cannot contain syntax characters: []:,'"\\$@{}). Whitespace preserved.
- * - Flexible Quotes: Both single (') and double (") quotes
+ * - Flexible Quotes: Both single (') and double (") string quotes and triple quotation for text
  * - Enhanced Numbers: Hex (0x), binary (0b), underscore separators (1_000), explicit plus (+)
  * - Import Directive: @import "path" for including external files (paths relative to current file)
  * - Environment Variables: ${VAR:-default} syntax with JSON5e value as fallback (default values are not supported yet)
@@ -50,6 +50,9 @@
  *         literal: "this is a
  * multi-line string",
  *     },
+ *     text: """
+ *       This text can "use" quotes 'inside'
+ *     """,
  *     elements: [
  *         @import "form.json",                   // Relative to current file
  *         @import "/absolute/path.json",         // Absolute path

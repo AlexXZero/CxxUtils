@@ -1,5 +1,6 @@
 #include "UTest.hpp"
 #include <CxxUtils/memory.h>
+#include <array>
 
 // Instance compile-time tests:
 static_assert(sizeof(CxxUtils::Reference<std::vector<int>>) == sizeof(uintptr_t));

@@ -19,6 +19,7 @@ struct StrictJsonTokenizerDialect {
     static constexpr std::string_view delimiters{"{}[]:,"};
 
     static constexpr bool allowComments = false;
+    static constexpr bool allowTripleQuotes = false;
     static constexpr bool produceCommentTokens = false;
     static constexpr bool allowEscapesInLiterals = false;
     static constexpr bool preserveWhitespaceInLiterals = false;
@@ -44,6 +45,7 @@ struct Json5eTokenizerDialect {
     static constexpr std::string_view blockCommentEnd   = "*/";
 
     static constexpr bool allowComments = true;
+    static constexpr bool allowTripleQuotes = true;
     static constexpr bool produceCommentTokens = false;
     static constexpr bool allowEscapesInLiterals = true;
     static constexpr bool preserveWhitespaceInLiterals = true;
@@ -182,7 +184,8 @@ private:
      */
     [[nodiscard]] Token parseString_() {
         const char quote = current_();
-        size_type length = 1u;
+        const bool isTripleQuoted = isTripleQuoteAt_(quote, 0u);
+        size_type length = isTripleQuoted ? 3u : 1u;
         bool escaped = false;
         assert(isQuote_(quote));
 
@@ -194,7 +197,8 @@ private:
             } else if (isEscape_(c)) {
                 escaped = true; // Start of escape sequence
             } else if (c == quote) {
-                return makeToken_<Token::Kind::String>(length + 1u);
+                if (!isTripleQuoted) return makeToken_<Token::Kind::String>(length + 1u);
+                if (isTripleQuoteAt_(quote, length)) return makeToken_<Token::Kind::String>(length + 3u);
             } // else the character is part of string content
 
             ++length;
@@ -270,6 +274,21 @@ private: // Character Classification Helpers
     }
     [[nodiscard]] static constexpr bool isSpace_(char c) noexcept {
         return std::isspace(static_cast<unsigned char>(c));
+    }
+
+     /**
+     * @brief Check if current position starts a triple quote.
+     */
+    [[nodiscard]] bool isTripleQuoteAt_(char quote, size_type offset) const noexcept {
+        assert(isQuote_(quote));
+        if constexpr (Dialect::allowTripleQuotes) {
+            if (offset_() + offset + 3u <= m_content.size()) {
+                return peek_(offset + 0u) == quote
+                    && peek_(offset + 1u) == quote
+                    && peek_(offset + 2u) == quote;
+            }
+        }
+        return false;
     }
 
 private: // Comment Helpers

@@ -37,6 +37,7 @@
 #include <string_view>
 #include <optional>
 #include <limits>
+#include <cstdint>
 #include <cassert>
 
 namespace CxxUtils {
